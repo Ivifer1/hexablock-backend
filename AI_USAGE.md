@@ -37,6 +37,13 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 | 2026-11-26 | Authenticated leaderboard (#57, UC-011) | Read shared rankings by variant or level with a valid session | Implemented bounded Mongo reads, public username projection, competition ranks, authenticated HTTP validation and OpenAPI | Ivifer1 approved the use case, authenticated access and exact-tie ranks (1, 1, 3). Mongo and HTTP reviews were approved and acknowledged; 262 unit/architecture and 233 integration/E2E tests passed. Independent HTTP/OpenAPI verification passed 35 tests. Diagram synchronization was confirmed by Ivifer1; no live database was used. |
 | 2026-11-26 | Backend documentation reconciliation | Update README, layer guides and stale specification references while preserving approval boundaries | Reconciled startup/auth examples, layer responsibilities, verification dashboard, requirements, entity glossary and implemented extension points; recorded ADR/spec approval distinctions | Ivifer1 requested these documentation changes and decided to keep additional custom AOP in the client. Source was inspected; structural/link checks were used instead of claiming new runtime verification. Historical change records and formal Draft/Proposed statuses were preserved. |
 
+## Testing harness policy update (2026-11-28)
+
+- Request: align both team harnesses with the classroom four pillars and three-layer test architecture, without duplicating existing rules.
+- Assistance: revised testing policy and agent references; added Testing API/Builder, Object Mothers, Given/When/Then and unit I/O boundaries.
+- Scope: instruction files only; existing tests, production, runner configuration and dependencies are unchanged.
+- Validation: structural readback and template/copy consistency checks; human review and publication remain pending.
+
 ## Critical Evaluation
 
 - No measured percentage of generated code is available; this record does not estimate one.

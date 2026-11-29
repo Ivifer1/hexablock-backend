@@ -10,9 +10,14 @@ Procedure:
 1. Read the `UC-###` spec, linked requirements, `.claude/rules/testing.md` and existing tests to follow conventions.
 2. Map: main flow → happy-path test; each alternative/exception flow → one test; each business rule → at least one assertion;
    postconditions → assertions. Put the UC ID in the `describe`.
-3. Name each test `should_<expected>_when_<condition>`; structure with `// Arrange`, `// Act`, `// Assert`.
-4. Use fakes for ports, seeded randomness and fake clocks. Test the generic engine with a fake cell type.
-5. Only create or edit files under `test/` or `*.test.ts` / `*.spec.ts`. Never touch production code.
-6. Run the tests. Before implementation they should fail for the right reason; report that.
+3. Apply `.claude/rules/testing.md` as the authoritative policy, including its three-layer architecture,
+   Testing API/Builder, Object Mothers, visible Given/When/Then phases and repo-specific runner boundaries.
+4. Reuse existing test support; keep construction/wiring there and assertions on public observable behaviour.
+   Do not hide private access or duplicated business rules in helpers. Review the four pillars in that policy.
+5. Only create or edit test files in the existing test locations and test-only helpers under `test/support/`
+   (or the established test-support location). Never touch production code, runner configuration or dependencies
+   without separate authorization.
+6. Run the applicable existing unit/integration commands separately. Before implementation, observe RED for
+   the specified rule; report the command and actual result, or explain why no meaningful runnable RED exists.
 7. Report in Spanish: a table of spec element → test name, and any spec gap you found (behaviour you could not test because the spec is ambiguous).
 Never skip, weaken or delete existing tests.
