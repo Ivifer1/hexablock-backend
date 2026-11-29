@@ -16,12 +16,11 @@
 - [ ] **AOP:** Manejo centralizado de excepciones y logging implementado con interceptores/filtros/decoradores limpios.
 
 ## 3. Estándares de Testing
-- [ ] **Tests Unitarios sin base de datos ni red:** Uso de In-Memory Fakes (`Map`-based) para repositorios en pruebas unitarias (`test:unit`), garantizando ejecución en milisegundos y cero I/O.
-- [ ] **Tests de Integración aislados:** `test:integration` ejecutados contra base de datos limpia desechable.
-- [ ] Nomenclatura obligatoria: `should_<resultado_esperado>_when_<condicion>` con metodología AAA.
-- [ ] *State over Interaction*: Aserciones sobre estado y DTOs devueltos; `vi.fn()` reservado solo para interceptores/decoradores.
+- [ ] Revisar los tests y sus helpers según la política única de `.claude/rules/testing.md`.
+- [ ] Registrar evidencia observada y brechas pendientes; no dar por migradas las suites existentes.
 
 ## 4. Verificación Automatizada
 - [ ] `npm run typecheck` pasa con 0 errores.
 - [ ] `npm run lint` pasa con 0 errores.
-- [ ] `npm run test:unit` pasa al 100%.
+- [ ] `npm test` pasa (unitarios y arquitectura).
+- [ ] `npm run test:e2e` pasa (integración y E2E con recursos desechables).

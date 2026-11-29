@@ -30,8 +30,8 @@ Stack: NestJS 12, TypeScript (strict, ESM `nodenext`: relative imports end in `.
 7. **API quality:** OpenAPI/Swagger documented, consistent response and error shape, correct HTTP status codes, input validated
    at the edge (adapters). Never leak stack traces or password hashes. OWASP basics: hash passwords, validate JWT, rate-sensitive
    endpoints protected, no secrets in code (config comes from env through the composition root).
-8. **Tests:** AAA, named `should_<expected>_when_<condition>`. Unit tests for entities and use cases with fakes; integration tests
-   with an in-memory database; e2e tests per endpoint including `gameId` filtering and error cases.
+8. **Tests:** `.claude/rules/testing.md` is the authoritative policy for the four pillars, public behaviour,
+   three-layer test architecture, Testing API/Builder, Object Mothers, Given/When/Then and isolated runners.
 9. **Git:** feature branch per change, Conventional Commits in English (`feat(progress): sync progress per gameId`), PR to `main`.
 10. **AI transparency:** every significant AI contribution is recorded (change record + `AI_USAGE.md`). The team must be able
     to explain every line in the defence.

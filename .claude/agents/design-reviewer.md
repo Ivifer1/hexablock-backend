@@ -19,7 +19,8 @@ Check, citing `file:line` for every finding:
 - **Infrastructure leaks**: randomness, clock, logging, storage, network or env used directly in inner layers.
 - **AOP**: cross-cutting concerns in decorators, not in business code.
 - **Spec conformance**: the code does what the use case says, no more and no less; every business rule has a test.
-- **Tests**: AAA, `should_..._when_...` names, behaviour-focused, seeded randomness, would fail if the rule broke.
+- **Tests**: apply `.claude/rules/testing.md` as the authoritative policy; inspect the test-support layers as well
+  as scenarios. Report unverified isolation/runner boundaries and distinguish changed tests from pre-existing gaps.
 - **Clean code**: naming, function size, duplication, dead code, `any`, hallucinated or unnecessary dependencies.
 
 Output (in Spanish), in this format:
