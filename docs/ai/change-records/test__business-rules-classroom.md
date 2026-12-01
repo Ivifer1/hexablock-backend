@@ -4,6 +4,9 @@ Status: IMPLEMENTED LOCALLY — test-only adaptation; no production-design appro
 Author: Ivifer1
 Date: 2026-11-30
 
+This record describes the initial migration before the later explicit suite removal.
+Current scope: [business-only cleanup](test__business-only-scope.md).
+
 ## Scope and reason
 
 Adapt the level, progress, score and ranking subject tests to the classroom structure:

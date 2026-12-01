@@ -33,28 +33,26 @@ expect(levels.storedCount()).toBe(0);
 The API runs the real `GetLevelUseCase`; its repository double reports an absent level.
 The test asserts the business failure and absence of a successful result, not constructor calls.
 
-## Run the classroom subject suites
+## Run the retained suite
 
 ```sh
-npm test -- test/domain/level test/domain/progress test/domain/score test/application/player-progress.use-cases.spec.ts test/application/submit-score.use-case.spec.ts test/application/get-leaderboard.use-case.spec.ts test/application/query-leaderboard.use-case.spec.ts test/application/public-levels.use-cases.spec.ts test/application/manage-levels.use-cases.spec.ts
+npm test
+npm run typecheck
+npm run lint
+npm run build
 ```
 
-`npm test` also runs existing technical, account/authentication, utility and architecture suites.
-Those suites remain additional protection; their presence is not a claim that they are the classroom business-test selection.
-No runner, dependency or CI configuration changed.
+Only the twelve adapted domain/application subject suites are retained.
+The E2E runner and script were removed. Authentication, HTTP, adapter, configuration, architecture-test,
+utility and real-database suites and their orphan setup helpers were removed by explicit scope decision.
+Lint still enforces dependency restrictions; its former configuration regression test was removed.
 
 ## Boundaries and known limits
 
-- Business subjects and doubles perform no database, HTTP, network or filesystem operations. Runner module loading
-  and static fixture imports are not application I/O.
-- Progress maximum/merge rules run in the real `Progress.mergedWith`. Application port doubles return prepared
-  results; they do not implement merging.
-- Ranking doubles return prepared ordered candidates. Competition ranks are assigned by the real use cases;
-  actual database ordering/filtering remains an integration concern.
-- `PersonalBest.consider` is tested as a model operation but has no production caller. Active score retention,
-  equal/lower-attempt timestamps and concurrency are implemented by `MongoPersonalBestRepository.retain`.
-  Prepared record-port answers do not prove those persistence rules.
-- Integration/E2E suites are unchanged and deferred for a separate phase. No MongoDB or real-account checks are
-  implied by the unit results.
-- Input/dataType invariants already covered by the migrated subjects remain protected, without presenting
-  syntax-only checks as the central business stories.
+- Business subjects and doubles perform no database, HTTP, network or filesystem operations. Runner module loading and static fixture imports are not application I/O.
+- Progress merge runs in the real Progress.mergedWith. Prepared application-port answers do not certify real Mongo CAS, indexes or confirmed writes.
+- Competition ranks run in the real use cases. Prepared ordered candidates do not certify real database ordering or filtering.
+- PersonalBest.consider is tested as a model operation but has no production caller. Actual MongoPersonalBestRepository.retain maximum/time/concurrency policy is now untested; prepared answers do not replace those removed tests.
+- No retained test proves HTTP serialization, authentication, permissions, hashing, administrator bootstrap, Swagger, adapter parsing or runtime configuration.
+- Intrinsic rules remain: positive whole level order, board geometry/connectivity, Fit/Sort rules, score/star bounds and progress/ranking decisions. Pure representation/regex/equality and field-copy-only level checks were removed.
+- Dependencies and lockfile are unchanged. Removing unused test-only packages is a separate pending dependency decision.
