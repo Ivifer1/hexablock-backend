@@ -1,185 +1,111 @@
-import { GameId } from '../../../src/domain/game/game-id.js';
-import { Count } from '../../../src/domain/shared/count.js';
-import { DomainError } from '../../../src/domain/shared/domain-error.js';
-import { ErrorCode } from '../../../src/domain/shared/error-code.js';
-import { BoardDefinition } from '../../../src/domain/level/board-definition.js';
-import {
-  Level,
-  type LevelProperties,
-} from '../../../src/domain/level/level.js';
-import { LevelId } from '../../../src/domain/level/level-id.js';
-import { LevelNumber } from '../../../src/domain/level/level-number.js';
-import { LocalizedName } from '../../../src/domain/level/localized-name.js';
-import { RawCoord } from '../../../src/domain/level/raw-coord.js';
-import { SchemaVersion } from '../../../src/domain/level/schema-version.js';
-import { SectionKey } from '../../../src/domain/level/section-key.js';
-import { TopologyId } from '../../../src/domain/level/topology-id.js';
-import { LevelValidator } from '../../../src/domain/level/level-validator.js';
-import type { ILevelSection } from '../../../src/domain/level/level-section.js';
-import type { ILevelSectionValidator } from '../../../src/domain/level/level-section-validator.js';
-import type { IBoardTopology } from '../../../src/domain/level/topology/board-topology.js';
-import { HexAxialTopology } from '../../../src/domain/level/topology/hex-axial-topology.js';
+import { BoardTestAPI } from '../../support/levels/board.test-api.js';
+import { LevelValidationTestAPI } from '../../support/levels/level-validation.test-api.js';
+import { LevelValuesTestAPI } from '../../support/levels/level-values.test-api.js';
 
-function expectCode(action: () => unknown, code: ErrorCode): void {
-  try {
-    action();
-  } catch (error) {
-    expect(error).toBeInstanceOf(DomainError);
-    expect((error as DomainError).code).toBe(code);
-    return;
-  }
-  throw new Error('Expected a DomainError');
-}
-
-class FakeSection implements ILevelSection {
-  constructor(private readonly key = SectionKey.of('fake')) {}
-  sectionKey(): SectionKey {
-    return this.key;
-  }
-}
-
-class FakeSectionValidator implements ILevelSectionValidator {
-  readonly levels: Level[] = [];
-  sectionKey(): SectionKey {
-    return SectionKey.of('fake');
-  }
-  validate(level: Level): void {
-    this.levels.push(level);
-  }
-}
-
-// A different dimension and neighbour count, never a production topology.
-class FakeLineTopology implements IBoardTopology {
-  id(): TopologyId {
-    return TopologyId.of('fake-line');
-  }
-  coordinateSize(): Count {
-    return Count.of(1);
-  }
-  neighbors(coord: RawCoord): readonly RawCoord[] {
-    return [
-      coord.translated(RawCoord.of([-1])),
-      coord.translated(RawCoord.of([1])),
-    ];
-  }
-}
-
-function level(overrides: Partial<LevelProperties> = {}): Level {
-  return Level.create({
-    schemaVersion: SchemaVersion.of(1),
-    id: LevelId.of('fake-001'),
-    gameId: GameId.of('fake-game'),
-    order: LevelNumber.of(1),
-    name: LocalizedName.of('Nivel de prueba', 'Test level'),
-    board: BoardDefinition.of(TopologyId.of('hex-axial'), [
-      RawCoord.of([0, 0]),
-    ]),
-    section: new FakeSection(),
-    ...overrides,
-  });
-}
-
-function board(
-  topology: string,
-  cells: readonly (readonly number[])[],
-): BoardDefinition {
-  return BoardDefinition.of(
-    TopologyId.of(topology),
-    cells.map((cell) => RawCoord.of(cell)),
-  );
-}
-
-function configured(): {
-  validator: LevelValidator;
-  section: FakeSectionValidator;
-} {
-  const validator = new LevelValidator();
-  const section = new FakeSectionValidator();
-  validator.registerTopology(new HexAxialTopology());
-  validator.registerSection(GameId.of('fake-game'), section);
-  return { validator, section };
-}
-
-describe('Level value objects (FR-010, issue #28)', () => {
+describe('Level dataTypes (FR-010, issue #28)', () => {
   it.each([
-    ['schema version', () => SchemaVersion.of(1).equals(SchemaVersion.of(1))],
-    ['level id', () => LevelId.of('fit-003').equals(LevelId.of('fit-003'))],
-    ['game id', () => GameId.of('hexa-fit').equals(GameId.of('hexa-fit'))],
-    ['order', () => LevelNumber.of(1).equals(LevelNumber.of(1))],
-    ['count', () => Count.of(0).equals(Count.of(0))],
-    [
-      'topology id',
-      () => TopologyId.of('hex-axial').equals(TopologyId.of('hex-axial')),
-    ],
-    ['section key', () => SectionKey.of('fit').equals(SectionKey.of('fit'))],
-    [
-      'name',
-      () =>
-        LocalizedName.of('Nombre', 'Name').equals(
-          LocalizedName.of('Nombre', 'Name'),
-        ),
-    ],
-  ])(
-    'should_compare_by_value_when_instances_are_distinct (%s)',
-    (_name, equal) => {
-      // Arrange + Act
-      const result = equal();
-      // Assert
-      expect(result).toBe(true);
+    'schema version',
+    'level id',
+    'game id',
+    'order',
+    'count',
+    'topology id',
+    'section key',
+    'name',
+  ] as const)(
+    'should_compare_by_value_when_matching_values_are_built (%s)',
+    (kind) => {
+      // Given (Arrange)
+      const api = new LevelValuesTestAPI().givenMatchingValues(kind);
+      // When (Act)
+      api.whenValuesAreCompared();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({ accepted: true });
+      expect(api.valuesAreEqual()).toBe(true);
     },
   );
 
   it.each([
-    ['level id', () => LevelId.of('a').equals(LevelId.of('b'))],
-    ['game id', () => GameId.of('a').equals(GameId.of('b'))],
-    ['order', () => LevelNumber.of(1).equals(LevelNumber.of(2))],
-    ['count', () => Count.of(0).equals(Count.of(1))],
-    ['topology id', () => TopologyId.of('a').equals(TopologyId.of('b'))],
-    ['section key', () => SectionKey.of('a').equals(SectionKey.of('b'))],
-    [
-      'name',
-      () =>
-        LocalizedName.of('Nombre', 'Name').equals(
-          LocalizedName.of('Otro', 'Name'),
-        ),
-    ],
-  ])('should_compare_unequal_when_values_differ (%s)', (_name, equal) => {
-    // Arrange + Act
-    const result = equal();
-    // Assert
-    expect(result).toBe(false);
+    'level id',
+    'game id',
+    'order',
+    'count',
+    'topology id',
+    'section key',
+    'name',
+  ] as const)('should_compare_unequal_when_values_differ (%s)', (kind) => {
+    // Given (Arrange)
+    const api = new LevelValuesTestAPI().givenDifferentValues(kind);
+    // When (Act)
+    api.whenValuesAreCompared();
+    // Then (Assert)
+    expect(api.observedOutcome()).toEqual({ accepted: true });
+    expect(api.valuesAreEqual()).toBe(false);
   });
 
   it.each([0, 2, 1.5, NaN, Infinity])(
-    'should_throw_invalid_schema_version_when_version_is_not_1 (%s)',
+    'should_reject_schema_version_when_version_is_not_1 (%s)',
     (raw) => {
-      // Arrange + Act + Assert
-      expectCode(() => SchemaVersion.of(raw), ErrorCode.InvalidSchemaVersion);
+      // Given (Arrange)
+      const api = new LevelValuesTestAPI().givenRawValue('schema version', raw);
+      // When (Act)
+      api.whenValueIsBuilt();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_SCHEMA_VERSION',
+      });
     },
   );
 
   it.each(['', 'Fit-003', 'fit_003', 'with space', ' fit-1'])(
-    'should_throw_invalid_level_id_when_format_is_invalid (%s)',
+    'should_reject_identifiers_when_format_is_invalid (%s)',
     (raw) => {
-      // Arrange + Act + Assert
-      expectCode(() => LevelId.of(raw), ErrorCode.InvalidLevelId);
-      expectCode(() => GameId.of(raw), ErrorCode.InvalidGameId);
+      // Given (Arrange)
+      const levelId = new LevelValuesTestAPI().givenRawValue('level id', raw);
+      const gameId = new LevelValuesTestAPI().givenRawValue('game id', raw);
+      // When (Act)
+      levelId.whenValueIsBuilt();
+      gameId.whenValueIsBuilt();
+      // Then (Assert)
+      expect(levelId.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_LEVEL_ID',
+      });
+      expect(gameId.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_GAME_ID',
+      });
     },
   );
 
   it.each([0, -1, 1.5, NaN, Infinity])(
-    'should_throw_invalid_level_order_when_value_is_below_1_or_not_integer (%s)',
+    'should_reject_level_order_when_value_is_below_1_or_not_integer (%s)',
     (raw) => {
-      // Arrange + Act + Assert
-      expectCode(() => LevelNumber.of(raw), ErrorCode.InvalidLevelOrder);
+      // Given (Arrange)
+      const api = new LevelValuesTestAPI().givenRawValue('order', raw);
+      // When (Act)
+      api.whenValueIsBuilt();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_LEVEL_ORDER',
+      });
     },
   );
 
   it.each([-1, 0.5, NaN, Infinity])(
-    'should_throw_invalid_count_when_value_is_not_a_nonnegative_integer (%s)',
+    'should_reject_count_when_value_is_not_a_nonnegative_integer (%s)',
     (raw) => {
-      // Arrange + Act + Assert
-      expectCode(() => Count.of(raw), ErrorCode.InvalidCount);
+      // Given (Arrange)
+      const api = new LevelValuesTestAPI().givenRawValue('count', raw);
+      // When (Act)
+      api.whenValueIsBuilt();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_COUNT',
+      });
     },
   );
 
@@ -188,68 +114,112 @@ describe('Level value objects (FR-010, issue #28)', () => {
     ['Nombre', ''],
     ['  ', 'Name'],
     ['Nombre', '  '],
-  ])(
-    'should_throw_invalid_level_name_when_a_language_is_blank (%s, %s)',
+  ] as const)(
+    'should_reject_level_name_when_a_language_is_blank (%s, %s)',
     (es, en) => {
-      // Arrange + Act + Assert
-      expectCode(() => LocalizedName.of(es, en), ErrorCode.InvalidLevelName);
+      // Given (Arrange)
+      const api = new LevelValuesTestAPI().givenRawValue('name', [es, en]);
+      // When (Act)
+      api.whenValueIsBuilt();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_LEVEL_NAME',
+      });
     },
   );
 
   it.each(['', '  '])(
-    'should_throw_invalid_identifier_when_topology_or_section_key_is_blank (%s)',
+    'should_reject_topology_and_section_keys_when_identifier_is_blank (%s)',
     (raw) => {
-      // Arrange + Act + Assert
-      expectCode(() => TopologyId.of(raw), ErrorCode.InvalidTopologyId);
-      expectCode(() => SectionKey.of(raw), ErrorCode.InvalidSectionKey);
+      // Given (Arrange)
+      const topology = new LevelValuesTestAPI().givenRawValue(
+        'topology id',
+        raw,
+      );
+      const section = new LevelValuesTestAPI().givenRawValue(
+        'section key',
+        raw,
+      );
+      // When (Act)
+      topology.whenValueIsBuilt();
+      section.whenValueIsBuilt();
+      // Then (Assert)
+      expect(topology.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_TOPOLOGY_ID',
+      });
+      expect(section.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_SECTION_KEY',
+      });
     },
   );
 
   it('should_preserve_original_text_when_name_is_valid', () => {
-    // Arrange
-    const original = LocalizedName.of(' Nombre ', ' Name ');
-    // Act + Assert
-    expect(original.equals(LocalizedName.of('Nombre', 'Name'))).toBe(false);
-    expect(original.equals(LocalizedName.of(' Nombre ', ' Name '))).toBe(true);
+    // Given (Arrange)
+    const unchanged = new LevelValuesTestAPI().givenNames(
+      [' Nombre ', ' Name '],
+      [' Nombre ', ' Name '],
+    );
+    const trimmed = new LevelValuesTestAPI().givenNames(
+      [' Nombre ', ' Name '],
+      ['Nombre', 'Name'],
+    );
+    // When (Act)
+    unchanged.whenValuesAreCompared();
+    trimmed.whenValuesAreCompared();
+    // Then (Assert)
+    expect(unchanged.valuesAreEqual()).toBe(true);
+    expect(trimmed.valuesAreEqual()).toBe(false);
   });
 });
 
-describe('Board and coordinates (FR-010, issue #28)', () => {
+describe('Board and coordinate rules (FR-010, issue #28)', () => {
   it.each(['all', 'first', 'last'])(
-    'should_throw_invalid_coordinate_when_components_are_missing (%s)',
+    'should_reject_coordinate_when_components_are_missing (%s)',
     (missing) => {
-      // Arrange
-      const values: number[] = [];
-      values.length = 2;
-      if (missing === 'first') values[1] = 0;
-      if (missing === 'last') values[0] = 0;
-      // Act + Assert
-      expectCode(() => RawCoord.of(values), ErrorCode.InvalidCoordinate);
+      // Given (Arrange)
+      const api = new BoardTestAPI().givenMissingCoordinateComponents(missing);
+      // When (Act)
+      api.whenCoordinateIsBuilt();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_COORDINATE',
+      });
     },
   );
 
   it.each([Number.MAX_SAFE_INTEGER + 1, Number.MIN_SAFE_INTEGER - 1])(
-    'should_throw_invalid_coordinate_when_a_component_is_an_unsafe_integer (%s)',
+    'should_reject_coordinate_when_a_component_is_unsafe (%s)',
     (value) => {
-      // Arrange
-      const values = [value, 0];
-      // Act + Assert
-      expectCode(() => RawCoord.of(values), ErrorCode.InvalidCoordinate);
+      // Given (Arrange)
+      const api = new BoardTestAPI().givenCoordinate([value, 0]);
+      // When (Act)
+      api.whenCoordinateIsBuilt();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_COORDINATE',
+      });
     },
   );
 
   it.each([Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER])(
     'should_preserve_coordinate_when_components_are_safe_boundary_integers (%s)',
     (value) => {
-      // Arrange
-      const coordinate = RawCoord.of([value, 0]);
-      const offset = RawCoord.of([0, 0]);
-      // Act
-      const translated = coordinate.translated(offset);
-      // Assert
-      expect(translated.equals(coordinate)).toBe(true);
-      expect(coordinate.equals(RawCoord.of([value, 0]))).toBe(true);
-      expect(coordinate.size().equals(Count.of(2))).toBe(true);
+      // Given (Arrange)
+      const api = new BoardTestAPI()
+        .givenCoordinate([value, 0])
+        .givenOffset([0, 0]);
+      // When (Act)
+      api.whenCoordinateIsTranslated();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({ accepted: true });
+      expect(api.translatedValues()).toEqual([value, 0]);
+      expect(api.coordinateValues()).toEqual([value, 0]);
+      expect(api.coordinateSize()).toBe(2);
     },
   );
 
@@ -257,31 +227,34 @@ describe('Board and coordinates (FR-010, issue #28)', () => {
     [Number.MAX_SAFE_INTEGER, 1],
     [Number.MIN_SAFE_INTEGER, -1],
   ])(
-    'should_throw_invalid_coordinate_when_translation_exceeds_safe_integer_range (%s, %s)',
+    'should_reject_translation_when_result_exceeds_safe_integer_range (%s, %s)',
     (value, step) => {
-      // Arrange
-      const coordinate = RawCoord.of([value, 0]);
-      const offset = RawCoord.of([step, 0]);
-      // Act + Assert
-      expectCode(
-        () => coordinate.translated(offset),
-        ErrorCode.InvalidCoordinate,
-      );
-      expect(coordinate.equals(RawCoord.of([value, 0]))).toBe(true);
-      expect(offset.equals(RawCoord.of([step, 0]))).toBe(true);
+      // Given (Arrange)
+      const api = new BoardTestAPI()
+        .givenCoordinate([value, 0])
+        .givenOffset([step, 0]);
+      // When (Act)
+      api.whenCoordinateIsTranslated();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_COORDINATE',
+      });
+      expect(api.coordinateValues()).toEqual([value, 0]);
+      expect(api.offsetValues()).toEqual([step, 0]);
     },
   );
 
   it('should_keep_coordinate_value_when_input_array_changes', () => {
-    // Arrange
-    const input = [-2, 1, 0];
-    const coordinate = RawCoord.of(input);
-    // Act
-    input[0] = 9;
-    // Assert
-    expect(coordinate.equals(RawCoord.of([-2, 1, 0]))).toBe(true);
-    expect(coordinate.size().equals(Count.of(3))).toBe(true);
-    expect(coordinate.equals(RawCoord.of([-2, 1]))).toBe(false);
+    // Given (Arrange)
+    const api = new BoardTestAPI();
+    api.whenCoordinateIsBuilt();
+    // When (Act)
+    api.whenSourceCoordinateChanges();
+    // Then (Assert)
+    expect(api.coordinateValues()).toEqual([-2, 1, 0]);
+    expect(api.coordinateSize()).toBe(3);
+    expect(api.coordinateEquals([-2, 1])).toBe(false);
   });
 
   it.each([
@@ -289,225 +262,274 @@ describe('Board and coordinates (FR-010, issue #28)', () => {
     [NaN, 0],
     [Infinity, 0],
   ])(
-    'should_throw_invalid_coordinate_when_a_component_is_not_an_integer (%j)',
+    'should_reject_coordinate_when_a_component_is_not_an_integer (%j)',
     (...values) => {
-      // Arrange + Act + Assert
-      expectCode(() => RawCoord.of(values), ErrorCode.InvalidCoordinate);
+      // Given (Arrange)
+      const api = new BoardTestAPI().givenCoordinate(values);
+      // When (Act)
+      api.whenCoordinateIsBuilt();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'INVALID_COORDINATE',
+      });
     },
   );
 
-  it('should_translate_without_mutation_when_dimensions_match', () => {
-    // Arrange
-    const origin = RawCoord.of([-1, 2]);
-    const offset = RawCoord.of([2, -1]);
-    // Act
-    const result = origin.translated(offset);
-    // Assert
-    expect(result.equals(RawCoord.of([1, 1]))).toBe(true);
-    expect(origin.equals(RawCoord.of([-1, 2]))).toBe(true);
-    expect(offset.equals(RawCoord.of([2, -1]))).toBe(true);
+  it('should_translate_without_mutating_inputs_when_dimensions_match', () => {
+    // Given (Arrange)
+    const api = new BoardTestAPI()
+      .givenCoordinate([-1, 2])
+      .givenOffset([2, -1]);
+    // When (Act)
+    api.whenCoordinateIsTranslated();
+    // Then (Assert)
+    expect(api.translatedValues()).toEqual([1, 1]);
+    expect(api.coordinateValues()).toEqual([-1, 2]);
+    expect(api.offsetValues()).toEqual([2, -1]);
   });
 
-  it('should_throw_invalid_coordinate_when_translation_dimensions_differ', () => {
-    // Arrange
-    const coordinate = RawCoord.of([0, 0]);
-    // Act + Assert
-    expectCode(
-      () => coordinate.translated(RawCoord.of([1])),
-      ErrorCode.InvalidCoordinate,
-    );
-  });
-
-  it('should_throw_invalid_board_when_cells_are_empty', () => {
-    // Arrange + Act + Assert
-    expectCode(() => board('hex-axial', []), ErrorCode.InvalidBoard);
-  });
-
-  it('should_throw_invalid_board_when_distinct_instances_have_equal_coordinates', () => {
-    // Arrange + Act + Assert
-    expectCode(
-      () =>
-        board('hex-axial', [
-          [0, 0],
-          [0, 0],
-        ]),
-      ErrorCode.InvalidBoard,
-    );
-  });
-
-  it('should_keep_board_cells_when_input_array_changes', () => {
-    // Arrange
-    const input = [RawCoord.of([0, 0])];
-    const definition = BoardDefinition.of(TopologyId.of('hex-axial'), input);
-    // Act
-    input.push(RawCoord.of([9, 9]));
-    // Assert
-    expect(definition.cells).toHaveLength(1);
-    expect(Object.isFrozen(definition.cells)).toBe(true);
-    expect(definition.cells[0].equals(RawCoord.of([0, 0]))).toBe(true);
-  });
-
-  it('should_keep_typed_fields_when_level_is_created', () => {
-    // Arrange
-    const definition = board('hex-axial', [
-      [0, 0],
-      [1, 0],
-    ]);
-    const section = new FakeSection();
-    // Act
-    const model = level({ board: definition, section });
-    // Assert
-    expect(model.id.equals(LevelId.of('fake-001'))).toBe(true);
-    expect(model.gameId.equals(GameId.of('fake-game'))).toBe(true);
-    expect(model.order.equals(LevelNumber.of(1))).toBe(true);
-    expect(model.schemaVersion.equals(SchemaVersion.of(1))).toBe(true);
-    expect(
-      model.name.equals(LocalizedName.of('Nivel de prueba', 'Test level')),
-    ).toBe(true);
-    expect(model.board).toBe(definition);
-    expect(model.section).toBe(section);
-  });
-});
-
-describe('Topology and common validation (FR-010, issue #28)', () => {
-  it('should_return_six_axial_neighbors_when_hex_topology_is_used', () => {
-    // Arrange
-    const topology = new HexAxialTopology();
-    // Act
-    const neighbors = topology.neighbors(RawCoord.of([2, -1]));
-    // Assert
-    expect(topology.id().equals(TopologyId.of('hex-axial'))).toBe(true);
-    expect(topology.coordinateSize().equals(Count.of(2))).toBe(true);
-    expect(neighbors).toHaveLength(6);
-    for (const expected of [
-      [3, -1],
-      [3, -2],
-      [2, -2],
-      [1, -1],
-      [1, 0],
-      [2, 0],
-    ]) {
-      expect(
-        neighbors.filter((cell) => cell.equals(RawCoord.of(expected))),
-      ).toHaveLength(1);
-    }
-  });
-
-  it('should_throw_unknown_game_when_no_section_validator_is_registered', () => {
-    // Arrange
-    const validator = new LevelValidator();
-    // Act + Assert
-    expectCode(() => validator.validate(level()), ErrorCode.UnknownGame);
-    expectCode(
-      () => validator.sectionKeyOf(GameId.of('fake-game')),
-      ErrorCode.UnknownGame,
-    );
-  });
-
-  it('should_throw_wrong_level_section_before_delegating_when_key_does_not_match', () => {
-    // Arrange
-    const { validator, section } = configured();
-    const model = level({ section: new FakeSection(SectionKey.of('other')) });
-    // Act + Assert
-    expectCode(() => validator.validate(model), ErrorCode.WrongLevelSection);
-    expect(section.levels).toEqual([]);
-  });
-
-  it('should_throw_unknown_topology_before_delegating_when_geometry_is_not_registered', () => {
-    // Arrange
-    const { validator, section } = configured();
-    const model = level({ board: board('unknown', [[0, 0]]) });
-    // Act + Assert
-    expectCode(() => validator.validate(model), ErrorCode.UnknownTopology);
-    expect(section.levels).toEqual([]);
-  });
-
-  it('should_throw_invalid_board_before_delegating_when_one_coordinate_has_wrong_size', () => {
-    // Arrange
-    const { validator, section } = configured();
-    const model = level({ board: board('hex-axial', [[0, 0], [1]]) });
-    // Act + Assert
-    expectCode(() => validator.validate(model), ErrorCode.InvalidBoard);
-    expect(section.levels).toEqual([]);
+  it('should_reject_translation_when_dimensions_differ', () => {
+    // Given (Arrange)
+    const api = new BoardTestAPI().givenCoordinate([0, 0]).givenOffset([1]);
+    // When (Act)
+    api.whenCoordinateIsTranslated();
+    // Then (Assert)
+    expect(api.observedOutcome()).toEqual({
+      accepted: false,
+      code: 'INVALID_COORDINATE',
+    });
   });
 
   it.each([
-    ['hex-axial', [[0, 0]], new HexAxialTopology()],
-    [
-      'hex-axial',
-      [
+    { condition: 'empty', cells: [] },
+    {
+      condition: 'duplicated_by_value',
+      cells: [
+        [0, 0],
+        [0, 0],
+      ],
+    },
+  ])('should_reject_board_when_cells_are_$condition', ({ cells }) => {
+    // Given (Arrange)
+    const api = new BoardTestAPI().givenBoardCells(cells);
+    // When (Act)
+    api.whenBoardIsBuilt();
+    // Then (Assert)
+    expect(api.observedOutcome()).toEqual({
+      accepted: false,
+      code: 'INVALID_BOARD',
+    });
+  });
+
+  it('should_keep_board_cells_when_input_array_changes', () => {
+    // Given (Arrange)
+    const api = new BoardTestAPI();
+    api.whenBoardIsBuilt();
+    // When (Act)
+    api.whenSourceBoardChanges();
+    // Then (Assert)
+    expect(api.boardValues()).toEqual({
+      topology: 'hex-axial',
+      cells: [[0, 0]],
+    });
+  });
+
+  it('should_keep_board_cells_when_exposed_collection_is_changed', () => {
+    // Given (Arrange)
+    const api = new BoardTestAPI();
+    api.whenBoardIsBuilt();
+    // When (Act)
+    api.whenExposedBoardCellsChange();
+    // Then (Assert)
+    expect(api.boardValues()).toEqual({
+      topology: 'hex-axial',
+      cells: [[0, 0]],
+    });
+  });
+
+  it('should_keep_typed_field_values_when_level_is_created', () => {
+    // Given (Arrange)
+    const api = new LevelValidationTestAPI().givenBoard('hex-axial', [
+      [0, 0],
+      [1, 0],
+    ]);
+    // When (Act)
+    api.whenLevelIsBuilt();
+    // Then (Assert)
+    expect(api.levelValues()).toEqual({
+      id: 'fake-001',
+      gameId: 'fake-game',
+      order: 1,
+      schemaVersion: 1,
+      name: { es: 'Nivel de prueba', en: 'Test level' },
+      board: {
+        topology: 'hex-axial',
+        cells: [
+          [0, 0],
+          [1, 0],
+        ],
+      },
+      section: 'fake',
+    });
+  });
+});
+
+describe('Topology and common level rules (FR-010, issue #28)', () => {
+  it('should_return_six_axial_neighbors_when_hex_topology_is_used', () => {
+    // Given (Arrange)
+    const api = new BoardTestAPI().givenCoordinate([2, -1]);
+    // When (Act)
+    api.whenHexNeighborsAreRequested();
+    // Then (Assert)
+    const observed = api.hexNeighbors();
+    expect(observed.topology).toBe('hex-axial');
+    expect(observed.size).toBe(2);
+    expect(observed.cells).toHaveLength(6);
+    expect(observed.cells).toEqual(
+      expect.arrayContaining([
+        [3, -1],
+        [3, -2],
+        [2, -2],
+        [1, -1],
+        [1, 0],
+        [2, 0],
+      ]),
+    );
+  });
+
+  it('should_reject_level_and_section_lookup_when_no_game_is_registered', () => {
+    // Given (Arrange)
+    const validation = new LevelValidationTestAPI().givenNoRegisteredGames();
+    const lookup = new LevelValidationTestAPI().givenNoRegisteredGames();
+    // When (Act)
+    validation.whenLevelIsValidated();
+    lookup.whenSectionKeyIsRequested();
+    // Then (Assert)
+    expect(validation.observedOutcome()).toEqual({
+      accepted: false,
+      code: 'UNKNOWN_GAME',
+    });
+    expect(lookup.observedOutcome()).toEqual({
+      accepted: false,
+      code: 'UNKNOWN_GAME',
+    });
+  });
+
+  it('should_reject_wrong_section_before_section_rules_when_key_does_not_match', () => {
+    // Given (Arrange)
+    const api = new LevelValidationTestAPI()
+      .givenSection('other')
+      .givenRejectingSection();
+    // When (Act)
+    api.whenLevelIsValidated();
+    // Then (Assert)
+    expect(api.observedOutcome()).toEqual({
+      accepted: false,
+      code: 'WRONG_LEVEL_SECTION',
+    });
+  });
+
+  it('should_reject_unknown_topology_before_section_rules_when_geometry_is_not_registered', () => {
+    // Given (Arrange)
+    const api = new LevelValidationTestAPI()
+      .givenBoard('unknown', [[0, 0]])
+      .givenRejectingSection();
+    // When (Act)
+    api.whenLevelIsValidated();
+    // Then (Assert)
+    expect(api.observedOutcome()).toEqual({
+      accepted: false,
+      code: 'UNKNOWN_TOPOLOGY',
+    });
+  });
+
+  it('should_reject_board_before_section_rules_when_coordinate_size_is_wrong', () => {
+    // Given (Arrange)
+    const api = new LevelValidationTestAPI()
+      .givenBoard('hex-axial', [[0, 0], [1]])
+      .givenRejectingSection();
+    // When (Act)
+    api.whenLevelIsValidated();
+    // Then (Assert)
+    expect(api.observedOutcome()).toEqual({
+      accepted: false,
+      code: 'INVALID_BOARD',
+    });
+  });
+
+  it.each([
+    { topology: 'hex-axial', cells: [[0, 0]] },
+    {
+      topology: 'hex-axial',
+      cells: [
         [2, 0],
         [0, 0],
         [1, 0],
       ],
-      new HexAxialTopology(),
-    ],
-    [
-      'hex-axial',
-      [
+    },
+    {
+      topology: 'hex-axial',
+      cells: [
         [0, 0],
         [1, -1],
       ],
-      new HexAxialTopology(),
-    ],
-    ['fake-line', [[2], [0], [1]], new FakeLineTopology()],
-  ] as const)(
-    'should_delegate_when_board_is_connected (%s, %j)',
-    (id, cells, topology) => {
-      // Arrange
-      const { validator, section } = configured();
-      validator.registerTopology(topology);
-      const model = level({ board: board(id, cells) });
-      // Act
-      validator.validate(model);
-      // Assert
-      expect(section.levels).toEqual([model]);
+    },
+    { topology: 'fake-line', cells: [[2], [0], [1]] },
+  ])(
+    'should_accept_level_when_board_is_connected ($topology, $cells)',
+    ({ topology, cells }) => {
+      // Given (Arrange)
+      const api = new LevelValidationTestAPI().givenBoard(topology, cells);
+      // When (Act)
+      api.whenLevelIsValidated();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({ accepted: true });
     },
   );
 
   it.each([
-    [
-      'hex-axial',
-      [
+    {
+      topology: 'hex-axial',
+      cells: [
         [0, 0],
         [2, 0],
       ],
-      new HexAxialTopology(),
-    ],
-    [
-      'hex-axial',
-      [
+    },
+    {
+      topology: 'hex-axial',
+      cells: [
         [0, 0],
         [1, 1],
       ],
-      new HexAxialTopology(),
-    ],
-    ['fake-line', [[0], [2]], new FakeLineTopology()],
-  ] as const)(
-    'should_throw_board_not_connected_when_cells_form_islands (%s, %j)',
-    (id, cells, topology) => {
-      // Arrange
-      const { validator, section } = configured();
-      validator.registerTopology(topology);
-      const model = level({ board: board(id, cells) });
-      // Act + Assert
-      expectCode(() => validator.validate(model), ErrorCode.BoardNotConnected);
-      expect(section.levels).toEqual([]);
+    },
+    { topology: 'fake-line', cells: [[0], [2]] },
+  ])(
+    'should_reject_level_when_board_cells_form_islands ($topology, $cells)',
+    ({ topology, cells }) => {
+      // Given (Arrange)
+      const api = new LevelValidationTestAPI()
+        .givenBoard(topology, cells)
+        .givenRejectingSection();
+      // When (Act)
+      api.whenLevelIsValidated();
+      // Then (Assert)
+      expect(api.observedOutcome()).toEqual({
+        accepted: false,
+        code: 'BOARD_NOT_CONNECTED',
+      });
     },
   );
 
-  it('should_find_registered_section_when_game_id_is_an_equal_distinct_instance', () => {
-    // Arrange
-    const { validator, section } = configured();
-    const model = level({ gameId: GameId.of('fake-game') });
-    // Act
-    validator.validate(model);
-    // Assert
-    expect(
-      validator
-        .sectionKeyOf(GameId.of('fake-game'))
-        .equals(SectionKey.of('fake')),
-    ).toBe(true);
-    expect(section.levels).toEqual([model]);
+  it('should_find_registered_section_when_game_id_has_the_registered_value', () => {
+    // Given (Arrange)
+    const api = new LevelValidationTestAPI().givenGame('fake-game');
+    // When (Act)
+    api.whenLevelIsValidated();
+    // Then (Assert)
+    expect(api.observedOutcome()).toEqual({ accepted: true });
+    api.whenSectionKeyIsRequested();
+    expect(api.observedOutcome()).toEqual({ accepted: true });
+    expect(api.selectedSectionKey()).toBe('fake');
   });
 });
