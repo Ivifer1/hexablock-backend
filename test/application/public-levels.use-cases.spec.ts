@@ -1,59 +1,89 @@
-import type { ILevelRepository } from '../../src/application/ports/level-repository.js';
-import { GetLevelUseCase } from '../../src/application/use-cases/get-level.use-case.js';
-import { ListLevelsUseCase } from '../../src/application/use-cases/list-levels.use-case.js';
-import { GameId } from '../../src/domain/game/game-id.js';
-import { LevelId } from '../../src/domain/level/level-id.js';
-import { ErrorCode } from '../../src/domain/shared/error-code.js';
-import { Optional } from '../../src/domain/shared/optional.js';
-import { createLevelValidator } from '../../src/infrastructure/levels/create-level-validator.js';
+import { describe, expect, it } from 'vitest';
+import { LevelOperationsTestAPI } from '../support/level-operations/level-operations.test-api.js';
 
-function fakeRepository() {
-  return {
-    list: vi.fn<ILevelRepository['list']>().mockResolvedValue([]),
-    findById: vi
-      .fn<ILevelRepository['findById']>()
-      .mockResolvedValue(Optional.empty()),
-    create: vi.fn<ILevelRepository['create']>(),
-    replace: vi.fn<ILevelRepository['replace']>(),
-    delete: vi.fn<ILevelRepository['delete']>(),
-  } satisfies ILevelRepository;
-}
+describe('UC-004 Read level definitions', () => {
+  it('should_reject_without_reading_when_the_game_does_not_support_levels', async () => {
+    // Given (Arrange)
+    const levels = new LevelOperationsTestAPI();
 
-describe('Public level use cases (UC-004)', () => {
-  it('should_not_query_repository_when_game_does_not_support_levels', async () => {
-    // Arrange
-    const repository = fakeRepository();
-    const useCase = new ListLevelsUseCase(repository, createLevelValidator());
+    // When (Act)
+    await levels.whenLevelsAreListed('hexa-lines');
 
-    // Act
-    const read = useCase.execute(GameId.of('hexa-lines'));
-
-    // Assert
-    await expect(read).rejects.toMatchObject({ code: ErrorCode.UnknownGame });
-    expect(repository.list).not.toHaveBeenCalled();
+    // Then (Assert)
+    expect(levels.failureCode()).toBe('UNKNOWN_GAME');
+    expect(levels.operationSucceeded()).toBe(false);
+    expect(levels.readWasAttempted()).toBe(false);
+    expect(levels.resultSnapshot()).toEqual([]);
   });
 
-  it('should_propagate_unexpected_failure_when_repository_read_fails', async () => {
-    // Arrange
-    const repository = fakeRepository();
-    const failure = new Error('storage unavailable');
-    repository.list.mockRejectedValue(failure);
-    repository.findById.mockRejectedValue(failure);
+  it.each(['whenLevelsAreListed', 'whenLevelIsRead'] as const)(
+    'should_propagate_failure_without_a_result_when_%s_cannot_read',
+    async (read) => {
+      // Given (Arrange)
+      const levels = new LevelOperationsTestAPI().givenUnavailableReads();
 
-    // Act
-    const listed = new ListLevelsUseCase(
-      repository,
-      createLevelValidator(),
-    ).execute(GameId.of('hexa-fit'));
-    const found = new GetLevelUseCase(repository).execute(
-      LevelId.of('fit-001'),
-    );
+      // When (Act)
+      await levels[read]();
 
-    // Assert
-    await expect(listed).rejects.toBe(failure);
-    await expect(found).rejects.toBe(failure);
-    expect(repository.create).not.toHaveBeenCalled();
-    expect(repository.replace).not.toHaveBeenCalled();
-    expect(repository.delete).not.toHaveBeenCalled();
+      // Then (Assert)
+      expect(levels.failureMessage()).toBe('Prepared level read failure');
+      expect(levels.operationSucceeded()).toBe(false);
+      expect(levels.resultSnapshot()).toEqual([]);
+      expect(levels.storedCount()).toBe(0);
+    },
+  );
+
+  it('should_return_only_the_requested_game_when_levels_are_listed', async () => {
+    // Given (Arrange)
+    const levels = new LevelOperationsTestAPI().givenExistingLevels();
+
+    // When (Act)
+    await levels.whenLevelsAreListed();
+
+    // Then (Assert)
+    expect(levels.resultSnapshot()).toEqual([
+      {
+        id: 'fit-001',
+        gameId: 'hexa-fit',
+        order: 1,
+        name: { es: 'First level', en: 'First level' },
+      },
+    ]);
+    expect(levels.operationSucceeded()).toBe(true);
+    expect(levels.storedCount()).toBe(2);
+  });
+
+  it('should_return_the_definition_when_the_level_exists', async () => {
+    // Given (Arrange)
+    const levels = new LevelOperationsTestAPI().givenExistingLevels();
+
+    // When (Act)
+    await levels.whenLevelIsRead();
+
+    // Then (Assert)
+    expect(levels.resultSnapshot()).toEqual([
+      {
+        id: 'fit-001',
+        gameId: 'hexa-fit',
+        order: 1,
+        name: { es: 'First level', en: 'First level' },
+      },
+    ]);
+    expect(levels.operationSucceeded()).toBe(true);
+    expect(levels.storedCount()).toBe(2);
+  });
+
+  it('should_report_not_found_when_the_level_does_not_exist', async () => {
+    // Given (Arrange)
+    const levels = new LevelOperationsTestAPI();
+
+    // When (Act)
+    await levels.whenLevelIsRead();
+
+    // Then (Assert)
+    expect(levels.failureCode()).toBe('LEVEL_NOT_FOUND');
+    expect(levels.operationSucceeded()).toBe(false);
+    expect(levels.resultSnapshot()).toEqual([]);
+    expect(levels.storedCount()).toBe(0);
   });
 });
