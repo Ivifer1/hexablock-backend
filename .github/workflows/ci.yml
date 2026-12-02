@@ -23,4 +23,6 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:architecture
+      - run: npm run test:integration
       - run: npm run build
