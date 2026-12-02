@@ -1,0 +1,32 @@
+# Change record: test/integration-boundaries
+
+Status: PROPOSED
+Date: 2026-12-02
+
+## Authorization and scope
+
+The user accepted the integration design (real MongoDB, HTTP endpoints, complete progress flows) and restoration of the layer-dependency regression with “dale”. Tests and their runners only; no production behavior, dependencies, lockfile, client or diagrams change. Contract tests remain deferred. This record does not set a human approval marker or authorize publication.
+
+## Design
+
+Integration stories follow Object Mother → Test API → clean test. Separate APIs construct real use cases/repositories or the configured Nest HTTP application. Disposable MongoDB and production schemas/indexes replace the in-memory repository doubles used by business-only stories. Existing examples are reused rather than rebuilding game physics or rule algorithms in the support layer.
+
+The dedicated integration runner shares one temporary MongoDB process but provides a unique database per test file. Every suite resets scenario state and closes connections. The architecture regression uses isolated lint fixtures, not MongoDB. Existing business stories retain their database/network-free runner.
+
+## Requirements and tradeoffs
+
+Assignment §3.6 requires use-case/repository integration, HTTP endpoint checks including gameId filtering, and save/retrieve progress flows per variant. §3.4 requires inward layer dependencies. Architecture regression checks differ from the recommended client/backend Pact contracts.
+
+The extra runner makes the slower, process-backed suite explicit. CI runs it separately so quick business tests remain quick. No package installation is needed; mongodb-memory-server and Supertest are already declared. A first MongoDB run may download its binary. No production credentials or developer database are used.
+
+## Verification
+
+Observed locally: 149 business cases, 21 architecture cases and 17 integration cases passed. Typecheck and build passed. Lint retains only the pre-existing unbound-method warning at mongo-progress.repository.ts:90. Independent CI/runner verification and candidate assessment remain pending. For test-only changes against existing behavior, controlled faults in an isolated scratch copy provide meaningful failure evidence; production is not deliberately broken in the working tree. Existing unrelated dirty files must remain byte-identical and excluded from commits.
+
+## AI usage
+
+Codex coordinated the authorized test design and implementation; bounded workers inspected and implemented the persistence and HTTP units. The user confirmed scope and a model substitution when the configured exploration model was unavailable. This record is separate from code and commit attribution. No automatic push, PR, merge or deployment is authorized.
+
+## Coverage limits
+
+The selected stories cover real retention, user/game/level separation, ranking order and filtering, level round-trip and duplicate protection, registration-backed HTTP authorization, all four variant progress save/read/list flows, malformed JSON, wrong-game levels, score-to-ranking HTTP flow and public/admin-only level boundaries. They do not certify deterministic concurrent CAS interleavings, every unconfirmed-write failure, every HTTP endpoint/alternative, or consumer/provider contract compatibility. The five isolated fault probes verify sensitivity, not exhaustive mutation coverage.
