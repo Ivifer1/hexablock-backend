@@ -115,14 +115,6 @@ export class LevelValidationTestAPI {
     );
     return this;
   }
-  whenLevelIsBuilt(): this {
-    this.outcome = observeLevelAction(() => {
-      this.level = levelFrom(this.input, {
-        sectionKey: () => SectionKey.of(this.section),
-      });
-    });
-    return this;
-  }
   whenLevelIsValidated(): this {
     this.outcome = observeLevelAction(() => {
       this.level = levelFrom(this.input, {
@@ -145,20 +137,5 @@ export class LevelValidationTestAPI {
   }
   selectedSectionKey(): string | undefined {
     return this.key;
-  }
-  levelValues() {
-    const level = this.level!;
-    return {
-      id: level.id.toString(),
-      gameId: level.gameId.toString(),
-      order: level.order.toNumber(),
-      schemaVersion: level.schemaVersion.toNumber(),
-      name: level.name.toRecord(),
-      board: {
-        topology: level.board.topology.toString(),
-        cells: level.board.cells.map((c) => c.toArray()),
-      },
-      section: level.section.sectionKey().toString(),
-    };
   }
 }

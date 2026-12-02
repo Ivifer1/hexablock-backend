@@ -32,4 +32,4 @@ Framework-independent use cases, their input/output models and the ports needed 
 ## Verification
 
 Use-case unit tests use port fakes in [`test/application`](../../test/application).
-Integration and HTTP tests verify the same workflows with disposable MongoDB; see the [root README](../../README.md#tests).
+Retained subject suites cover level, progress, score-scope and ranking decisions. Authentication and external-adapter tests are not retained; see the [root README](../../README.md#tests) for current coverage limits.
