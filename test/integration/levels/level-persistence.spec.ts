@@ -62,8 +62,10 @@ describe('UC-005 levels with MongoDB', () => {
     const duplicateOrder = api.whenLevelIsCreated();
 
     // Assert
-    await expect(duplicateId).rejects.toThrow('LEVEL_ID_TAKEN');
-    await expect(duplicateOrder).rejects.toThrow('LEVEL_ORDER_TAKEN');
+    await Promise.all([
+      expect(duplicateId).rejects.toThrow('LEVEL_ID_TAKEN'),
+      expect(duplicateOrder).rejects.toThrow('LEVEL_ORDER_TAKEN'),
+    ]);
     await api.whenLevelIsRead('fit-original');
     expect(api.levelResult()).toMatchObject({
       id: 'fit-original',
