@@ -6,12 +6,28 @@ import { IClock } from '../../application/ports/clock.js';
 import { CLOCK } from '../tokens.js';
 import { configureOpenApi } from './configure-openapi.js';
 
+function resolveCorsOrigin(raw: string | undefined): boolean | string[] {
+  const trimmed = raw?.trim();
+  if (!trimmed || trimmed === '*') {
+    return true;
+  }
+  return trimmed
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
+
 // HTTP settings shared by the real server (main.ts) and the e2e tests, so
 // tests exercise the same prefix and error format as production.
 export function configureApp(app: INestApplication): void {
   // Prefix business routes; keep the health check and optional docs unprefixed.
   (app as NestExpressApplication).useBodyParser('json', {
     reviver: recordExactJsonNumber,
+  });
+  app.enableCors({
+    origin: resolveCorsOrigin(process.env.CORS_ORIGIN),
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
   });
   app.setGlobalPrefix('api/v1', { exclude: ['health'] });
   app.useGlobalFilters(
