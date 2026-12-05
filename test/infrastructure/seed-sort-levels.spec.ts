@@ -59,4 +59,24 @@ describe('Default Hexa Sort levels seed', () => {
     expect(first).toEqual({ inserted: 10, skipped: 0 });
     expect(second).toEqual({ inserted: 0, skipped: 10 });
   });
+
+  it('should_carve_progressive_board_holes_across_the_ten_sort_levels', () => {
+    const levels = buildDefaultSortLevels();
+    const cellCounts = levels.map((level) => level.board.cells.length);
+
+    expect(cellCounts).toEqual([19, 18, 18, 17, 17, 16, 16, 15, 15, 14]);
+  });
+
+  it('should_replace_existing_levels_when_replaceExisting_is_enabled', async () => {
+    const validator = createLevelValidator();
+    const repository = new InMemoryLevelRepository();
+    const levels = buildDefaultSortLevels();
+
+    await seedLevelsIdempotently(levels, repository, validator);
+    const updated = await seedLevelsIdempotently(levels, repository, validator, {
+      replaceExisting: true,
+    });
+
+    expect(updated).toEqual({ inserted: 0, updated: 10, skipped: 0 });
+  });
 });

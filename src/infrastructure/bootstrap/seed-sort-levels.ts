@@ -5,7 +5,13 @@ if (existsSync('.env')) {
   process.loadEnvFile('.env');
 }
 
-process.exitCode = await runSeedSortLevels(process.env, {
-  out: (line) => console.log(line),
-  err: (line) => console.error(line),
-});
+const replaceExisting = process.argv.includes('--replace');
+
+process.exitCode = await runSeedSortLevels(
+  process.env,
+  {
+    out: (line) => console.log(line),
+    err: (line) => console.error(line),
+  },
+  { replaceExisting },
+);

@@ -26,7 +26,12 @@ import { buildDefaultSortLevels } from './default-sort-levels.js';
 
 export interface SeedLevelsSummary {
   readonly inserted: number;
+  readonly updated?: number;
   readonly skipped: number;
+}
+
+export interface SeedLevelsOptions {
+  readonly replaceExisting?: boolean;
 }
 
 export interface SeedIo {
@@ -38,15 +43,23 @@ export async function seedLevelsIdempotently(
   levels: readonly Level[],
   repository: ILevelRepository,
   validator: LevelValidator,
+  options: SeedLevelsOptions = {},
 ): Promise<SeedLevelsSummary> {
+  const replaceExisting = options.replaceExisting === true;
   let inserted = 0;
+  let updated = 0;
   let skipped = 0;
 
   for (const level of levels) {
     validator.validate(level);
     const existing = await repository.findById(level.id);
     if (existing.isPresent()) {
-      skipped += 1;
+      if (replaceExisting) {
+        await repository.replace(level);
+        updated += 1;
+      } else {
+        skipped += 1;
+      }
       continue;
     }
     try {
@@ -65,12 +78,13 @@ export async function seedLevelsIdempotently(
     }
   }
 
-  return { inserted, skipped };
+  return replaceExisting ? { inserted, updated, skipped } : { inserted, skipped };
 }
 
 export async function runSeedSortLevels(
   env: Readonly<Record<string, string | undefined>>,
   io: SeedIo,
+  options: SeedLevelsOptions = {},
 ): Promise<number> {
   let uri: string;
   try {
@@ -98,13 +112,18 @@ export async function runSeedSortLevels(
     ]);
     const validator = createLevelValidator();
     const repository = createLevelRepository(levelModel, validator);
+    const replaceExisting =
+      options.replaceExisting === true || env.SEED_REPLACE === 'true';
     const summary = await seedLevelsIdempotently(
       buildDefaultSortLevels(),
       repository,
       validator,
+      { replaceExisting },
     );
+    const updatedPart =
+      summary.updated !== undefined ? `, ${summary.updated} updated` : '';
     io.out(
-      `Seeded Hexa Sort levels: ${summary.inserted} inserted, ${summary.skipped} skipped.`,
+      `Seeded Hexa Sort levels: ${summary.inserted} inserted${updatedPart}, ${summary.skipped} skipped.`,
     );
     return 0;
   } finally {
