@@ -47,6 +47,7 @@ export const PROGRESS_REPOSITORY = Symbol('IProgressRepository');
         return new GameCatalog([
           { game: GameId.of('hexa-lines'), model: score, ranking: 'game' },
           { game: GameId.of('hexa-merge'), model: score, ranking: 'game' },
+          { game: GameId.of('hexa-relic'), model: score, ranking: 'game' },
           {
             game: GameId.of('hexa-fit'),
             model: new LevelProgressModel(Count.of(3)),
