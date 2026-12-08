@@ -52,3 +52,11 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Independent runtime setup was unavailable for the #56 HTTP verifier; local project checks passed, and the native review was approved. That unavailable check is not represented as an independent runtime pass.
 - Review approval is not exhaustive proof. Remaining coverage limits include unhinted leaderboard query-plan selection and a mixed valid/invalid HTTP failure fixture. These were documented as follow-ups, not as verified behavior.
 - This record itself required correction: unsupported percentage estimates, temporary review/diagram states and a hidden #57 comment were replaced by visible, evidence-based entries.
+
+## Hexa Fit levels seed (2026-12-08)
+
+- **Branch:** `feat/hexa-fit-levels-seed` (change record: `docs/ai/change-records/feat__hexa-fit-levels-seed.md`).
+- **Tool & model:** Antigravity (Gemini 4 Neon).
+- **Request & human approval:** Add idempotent seed for the 15 progressive Hexa Fit levels (`fit-001`..`fit-015`) aligned with `hexablock-client` while keeping domain, application, and adapters untouched (OCP). Human approved the `PROPOSED` change record before implementation.
+- **What AI produced:** `default-fit-levels.ts`, `seed-fit-levels.command.ts`, `seed-fit-levels.ts`, `npm run seed:fit` script, and isolated unit tests in `test/infrastructure/seed-fit-levels.spec.ts`.
+- **Validation:** `npm run typecheck` (0 errors), `npm run lint` (0 errors), and `npm test` (24/24 files, 266/266 tests passing, including `HexaFitSectionValidator` verification of all 15 levels and `layer-boundaries.spec.ts`). No live database was modified.
