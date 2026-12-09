@@ -60,3 +60,11 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - **Request & human approval:** Add idempotent seed for the 15 progressive Hexa Fit levels (`fit-001`..`fit-015`) aligned with `hexablock-client` while keeping domain, application, and adapters untouched (OCP). Human approved the `PROPOSED` change record before implementation.
 - **What AI produced:** `default-fit-levels.ts`, `seed-fit-levels.command.ts`, `seed-fit-levels.ts`, `npm run seed:fit` script, and isolated unit tests in `test/infrastructure/seed-fit-levels.spec.ts`.
 - **Validation:** `npm run typecheck` (0 errors), `npm run lint` (0 errors), and `npm test` (24/24 files, 266/266 tests passing, including `HexaFitSectionValidator` verification of all 15 levels and `layer-boundaries.spec.ts`). No live database was modified.
+
+## Audit remediation: uniform `IUseCase`, oxlint warnings & test hygiene (2026-12-08)
+
+- **Branch:** `feat/hexa-fit-levels-seed`.
+- **Tool & model:** Antigravity (Gemini 4 Neon).
+- **Request & scope:** Address external audit findings for `levels`, `progress`, and `auth` use-case uniformity, `oxlint` `unbound-method` warnings, and test naming/AAA comments while keeping Leaderboard, Scores, Diagrams, and Hexa Sort seeds untouched.
+- **What AI produced:** Made all `levels` (`CreateLevelUseCase`, `DeleteLevelUseCase`, `GetLevelUseCase`, `ListLevelsUseCase`, `ReplaceLevelUseCase`) and `progress` (`ListPlayerProgressUseCase`, `GetGameProgressUseCase` with `GetGameProgressInput`, `SyncPlayerProgressUseCase`) use cases implement `IUseCase<TInput, TOutput>` consistently alongside `auth`; updated `ProgressController.get` for `GetGameProgressInput`; resolved all 3 `unbound-method` warnings in `mongo-progress.repository.ts` and `bootstrap-first-admin.e2e-spec.ts`; aligned `_when_` test names and AAA comments in `scrypt-password-hasher.spec.ts`, `seed-fit-levels.spec.ts`, and `progress-json-numbers.spec.ts`.
+- **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 186 files), and `npm test` (`24/24` files, `266/266` tests passing, including `layer-boundaries.spec.ts`).

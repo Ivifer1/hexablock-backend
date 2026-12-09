@@ -8,7 +8,11 @@ describe('Progress JSON numeric accuracy', () => {
     ['1200e-2', 12],
     ['-0', 0],
   ])('should_accept_an_exact_integer_when_source_is_%s', (source, value) => {
-    expect(isExactProgressInteger(source, value)).toBe(true);
+    // Arrange & Act
+    const accepted = isExactProgressInteger(source, value);
+
+    // Assert
+    expect(accepted).toBe(true);
   });
 
   it.each([
@@ -21,7 +25,11 @@ describe('Progress JSON numeric accuracy', () => {
   ])(
     'should_reject_unrepresentable_or_missing_integer_text_when_source_is_%s',
     (source, value) => {
-      expect(isExactProgressInteger(source, value)).toBe(false);
+      // Arrange & Act
+      const accepted = isExactProgressInteger(source, value);
+
+      // Assert
+      expect(accepted).toBe(false);
     },
   );
 });

@@ -87,7 +87,7 @@ export class MongoProgressRepository implements IProgressRepository {
     const docs = await this.collection
       .find({ userId: userId.toString() }, READ_OPTIONS)
       .toArray();
-    return docs.map(ProgressMapper.toDomain);
+    return docs.map((doc) => ProgressMapper.toDomain(doc));
   }
 
   async saveBest(snapshot: ProgressInput): Promise<Progress> {

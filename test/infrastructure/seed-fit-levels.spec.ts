@@ -41,14 +41,14 @@ class InMemoryLevelRepository implements ILevelRepository {
 }
 
 describe('Default Hexa Fit levels seed (UC-004, UC-005)', () => {
-  it('should_validate_all_fifteen_default_fit_levels_against_level_validator', () => {
-    // Given (Arrange)
+  it('should_validate_all_fifteen_default_fit_levels_when_checked_against_level_validator', () => {
+    // Arrange
     const validator = createLevelValidator();
 
-    // When (Act)
+    // Act
     const levels = buildDefaultFitLevels();
 
-    // Then (Assert)
+    // Assert
     expect(levels).toHaveLength(15);
     for (let i = 0; i < levels.length; i += 1) {
       const level = levels[i];
@@ -58,38 +58,38 @@ describe('Default Hexa Fit levels seed (UC-004, UC-005)', () => {
   });
 
   it('should_insert_missing_fit_levels_and_skip_existing_ones_when_run_twice', async () => {
-    // Given (Arrange)
+    // Arrange
     const validator = createLevelValidator();
     const repository = new InMemoryLevelRepository();
     const levels = buildDefaultFitLevels();
 
-    // When (Act)
+    // Act
     const first = await seedFitLevelsIdempotently(levels, repository, validator);
     const second = await seedFitLevelsIdempotently(levels, repository, validator);
 
-    // Then (Assert)
+    // Assert
     expect(first).toEqual({ inserted: 15, skipped: 0 });
     expect(second).toEqual({ inserted: 0, skipped: 15 });
   });
 
   it('should_replace_existing_fit_levels_when_replace_existing_option_is_enabled', async () => {
-    // Given (Arrange)
+    // Arrange
     const validator = createLevelValidator();
     const repository = new InMemoryLevelRepository();
     const levels = buildDefaultFitLevels();
     await seedFitLevelsIdempotently(levels, repository, validator);
 
-    // When (Act)
+    // Act
     const updated = await seedFitLevelsIdempotently(levels, repository, validator, {
       replaceExisting: true,
     });
 
-    // Then (Assert)
+    // Assert
     expect(updated).toEqual({ inserted: 0, updated: 15, skipped: 0 });
   });
 
   it('should_return_exit_code_2_and_error_message_when_database_uri_is_missing', async () => {
-    // Given (Arrange)
+    // Arrange
     const errors: string[] = [];
     const io = {
       out: () => undefined,
@@ -98,10 +98,10 @@ describe('Default Hexa Fit levels seed (UC-004, UC-005)', () => {
       },
     };
 
-    // When (Act)
+    // Act
     const exitCode = await runSeedFitLevels({}, io);
 
-    // Then (Assert)
+    // Assert
     expect(exitCode).toBe(2);
     expect(errors.length).toBeGreaterThan(0);
   });
