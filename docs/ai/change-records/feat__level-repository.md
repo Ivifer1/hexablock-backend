@@ -25,8 +25,8 @@ The backend validates levels in memory but cannot store or retrieve them. A leve
 | `MongoLevelRepository` | Persistence adapter | Run database operations and translate only known level uniqueness conflicts. |
 | `LevelDocument` and `LevelSchema` | Persistence adapter | Store one document per level in one collection, with common fields and one nested section. |
 | `LevelMapper` | Persistence adapter | Translate common fields and select the registered section mapper without naming variants. |
-| Fit and Sort section mappers | Persistence adapters | Translate their own section and reconstruct its typed value objects. |
-| Level value object conversions | Domain | Provide explicit, read-only conversions for boundary mappers where no conversion exists today. |
+| Fit and Sort section mappers | Persistence adapters | Translate their own section and reconstruct its typed dataTypes. |
+| Level dataType conversions | Domain | Provide explicit, read-only conversions for boundary mappers where no conversion exists today. |
 
 ### Repository operations
 
@@ -46,7 +46,7 @@ Split the UML's proposed `save` into `create` and `replace` to preserve separate
 - Use required, explicitly typed common fields. Store the variable section as one nested value with a section key and payload at the adapter boundary. The payload is untrusted on read: its registered mapper checks its shape before constructing typed objects. Do not use a cast to turn raw storage into `ILevelSection`.
 - Register section mapping strategies by `GameId` in composition, with the expected section key checked at the seam. Neither the common mapper nor schema has a Fit/Sort switch. Reject unsupported or mismatched sections; do not silently skip corrupt documents.
 - Rebuild via existing domain factories; apply the composed `LevelValidator` on rehydration to check cross-field invariants. Writes accept a typed level and validate it before persistence, using the same configured validator; keep Mongoose validation from substituting for domain rules.
-- Keep private primitive payloads. Propose using the established `toString()` boundary convention, adding `toNumber()` for numeric value objects and explicit immutable snapshots for coordinates and bilingual names. Only boundary mappers consume these conversions; domain and application business logic keep working with value objects. Coordinates return a defensive snapshot, not the stored array.
+- Keep private primitive payloads. Propose using the established `toString()` boundary convention, adding `toNumber()` for numeric dataTypes and explicit immutable snapshots for coordinates and bilingual names. Only boundary mappers consume these conversions; domain and application business logic keep working with dataTypes. Coordinates return a defensive snapshot, not the stored array.
 - Assemble the adapters with the existing MongoDB infrastructure; reuse Mongoose and the in-memory runner. Do not wire HTTP endpoints, add packages or touch a deployed database in this task.
 
 ## Clean Architecture
@@ -68,7 +68,7 @@ Split the UML's proposed `save` into `create` and `replace` to preserve separate
 
 ## Extensibility and alternatives
 
-A future variant adds a section mapper and a registration; MongoDB needs no variant-specific collection or schema change. Replacing MongoDB requires another implementation of the same port. One `save` with upsert is shorter but can overwrite on create or insert on replace; checking first and then writing still races. A direct cast into value objects or an untyped serialization method would hide invalid stored values and leak private state.
+A future variant adds a section mapper and a registration; MongoDB needs no variant-specific collection or schema change. Replacing MongoDB requires another implementation of the same port. One `save` with upsert is shorter but can overwrite on create or insert on replace; checking first and then writing still races. A direct cast into dataTypes or an untyped serialization method would hide invalid stored values and leak private state.
 
 ## Test plan
 
@@ -92,7 +92,7 @@ Use `mongodb-memory-server`, an isolated database per suite, and await model/ind
 
 ## Diagram impact
 
-B1: any approved value-object conversion signatures. B3: the port replaces `save` with `create` and `replace`. B5: the Mongo adapter and mapper match the port and section strategies. B6 only if production composition wiring is added. The private local diagrams reflect B1, B3 and B5. The factory is not wired into the running Nest application, so B6 and the shared diagram are unchanged.
+B1: any approved dataType conversion signatures. B3: the port replaces `save` with `create` and `replace`. B5: the Mongo adapter and mapper match the port and section strategies. B6 only if production composition wiring is added. The private local diagrams reflect B1, B3 and B5. The factory is not wired into the running Nest application, so B6 and the shared diagram are unchanged.
 
 ## Implementation notes
 

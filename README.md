@@ -46,9 +46,10 @@ Section validators and topology implementations are registered in the compositio
 | Adapter (GoF) | [JwtTokenIssuer](src/adapters/security/jwt-token-issuer.ts) implements [ITokenIssuer](src/application/ports/token-issuer.ts) around Nest's JwtService | Keep JWT library calls outside application |
 | Registry and Strategy | [GameCatalog](src/application/game-catalog.ts), [progress models](src/application/progress/progress-model.ts) | Select independent progress/ranking capabilities from one variant definition |
 | Repository and ports/adapters | [IUserRepository](src/application/ports/user-repository.ts), [MongoUserRepository](src/adapters/persistence/mongo/mongo-user.repository.ts) | State business persistence intent inward, implement storage details outward |
-| Value object and Data Mapper | [Score](src/domain/score/score.ts), [PersonalBestMapper](src/adapters/persistence/mongo/personal-best.mapper.ts) | Preserve validated business values across stored representations |
+| dataType and Data Mapper | [Score](src/domain/score/score.ts), [PersonalBestMapper](src/adapters/persistence/mongo/personal-best.mapper.ts) | Preserve validated business values across stored representations |
 
-Registry, Repository, Value Object and Data Mapper are architectural/domain patterns, not additional GoF claims.
+Registry, Repository and Data Mapper are architectural patterns, not additional GoF claims.
+Validated domain values are represented by dataTypes.
 [Construction functions](src/infrastructure/levels/create-level-validator.ts) assemble strategies; they are not proof of GoF Factory Method or the client's per-variant Abstract Factory.
 
 ## SOLID

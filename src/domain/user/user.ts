@@ -3,7 +3,7 @@ import { Role } from './role.js';
 import { UserId } from './user-id.js';
 import { Username } from './username.js';
 
-// Aggregate root for a registered player. Immutable: a change produces a new
+// Registered player. Immutable: a change produces a new
 // User. The id and the date come from outside (repository and clock) so the
 // domain stays deterministic.
 export class User {

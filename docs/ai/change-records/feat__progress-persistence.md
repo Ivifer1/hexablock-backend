@@ -17,8 +17,8 @@ Store one progress record per player and game without losing improvements when t
 
 | Type | Kind | Layer | Responsibility |
 | --- | --- | --- | --- |
-| Progress | Aggregate | Domain | Immutable player/game progress with two named construction paths and one pure merge. |
-| LevelProgress | Value object | Domain | Completion and best values for one level. Reuse LevelId and Count; validate bounded stars. |
+| Progress | model | Domain | Immutable player/game progress with two named construction paths and one pure merge. |
+| LevelProgress | dataType | Domain | Completion and best values for one level. Reuse LevelId and Count; validate bounded stars. |
 | IProgressRepository | Port | Application | Find by pair, list only for one player, and save the best snapshot. |
 | MongoProgressRepository and ProgressMapper | Adapter and mapper | Adapters | Map a single document and implement the concurrency-safe save. |
 | ProgressModule | Module | Infrastructure | Register the collection and bind the port; no controllers or public routes. |

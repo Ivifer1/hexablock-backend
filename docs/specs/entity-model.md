@@ -14,7 +14,7 @@ The descriptions below reflect implemented backend concepts; updating this gloss
 | RankingScope | A GameId plus an optional LevelId, distinguishing game-wide and per-level rankings. |
 | PersonalBest | A player, RankingScope, Score and AchievedAt. Equal or lower attempts preserve the record; only higher attempts replace it and the time. |
 | AchievedAt | Validated achievement time retained with the personal best. |
-| Leaderboard | An application read result, not a separately stored domain aggregate. Candidates contain public Username, Score and AchievedAt; application assigns competition ranks from score/time ties. |
+| Leaderboard | An application read result, not a separately stored record. Candidates contain public Username, Score and AchievedAt; application assigns competition ranks from score/time ties. |
 | Level | A definition with SchemaVersion, LevelId, GameId, LevelNumber/order, LocalizedName, BoardDefinition and a typed ILevelSection. There is no common difficulty property in the implemented model. |
 | BoardDefinition | Level topology identifier and explicit coordinates for the board's cells. Topology strategies support common validation. |
 | ILevelSection | Immutable typed variant-owned level data, identified by a section key; external JSON is decoded by adapters. |
