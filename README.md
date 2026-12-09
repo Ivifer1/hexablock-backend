@@ -136,6 +136,16 @@ Paths below are relative to `/api/v1`, except `/health`.
 Administrative level writes check the role currently stored for the user, not a potentially stale role claim in the token.
 Public registration never grants administrator privileges.
 
+
+### Authentication admission
+
+Login and registration share a limit of **2 in-flight operations per application instance**.
+A third well-formed request returns the standard `429 Too Many Requests` response with
+`Retry-After: 1`, without starting a use case. This is a retry hint, not a completion guarantee.
+Slots remain occupied until the actual work settles, including failures and disconnected clients.
+Malformed credentials retain `400`. Other routes and preflight are unchanged; CORS exposes
+`Retry-After`. This process-local protection adds no dependency or proxy-IP trust configuration.
+
 ### API documentation
 
 Run `SWAGGER_ENABLED=true npm run start:dev`, then open [Swagger UI](http://localhost:3000/docs) or fetch the [OpenAPI JSON](http://localhost:3000/docs-json). If you changed `PORT`, use that port instead.

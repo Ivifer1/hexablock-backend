@@ -28,6 +28,7 @@ export function configureApp(app: INestApplication): void {
     origin: resolveCorsOrigin(process.env.CORS_ORIGIN),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+    exposedHeaders: ['Retry-After'],
   });
   app.setGlobalPrefix('api/v1', { exclude: ['health'] });
   app.useGlobalFilters(

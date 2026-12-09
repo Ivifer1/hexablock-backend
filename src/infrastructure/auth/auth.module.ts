@@ -3,6 +3,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { getModelToken, MongooseModule } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { AuthController } from '../../adapters/http/auth/auth.controller.js';
+import { AuthAttemptLimiter } from '../../adapters/http/auth/auth-attempt-limiter.js';
 import {
   GET_CURRENT_USER_USE_CASE,
   LOGIN_USE_CASE,
@@ -45,6 +46,10 @@ import {
   controllers: [AuthController],
   providers: [
     { provide: CLOCK, useFactory: () => new SystemClock() },
+    {
+      provide: AuthAttemptLimiter,
+      useFactory: () => new AuthAttemptLimiter(),
+    },
     { provide: PASSWORD_HASHER, useFactory: () => new ScryptPasswordHasher() },
     {
       provide: USER_REPOSITORY,

@@ -68,6 +68,16 @@ Validation errors (`400`) add `details`, one entry per invalid field:
 Users register with a username and a password; there is no email. Passwords are stored hashed, never in plain text.
 Roles: `player` (default) and `admin`. The first admin is created by a setup script, never through the API.
 
+
+### Authentication admission
+
+Login and registration share a limit of **2 in-flight operations per application instance**.
+A third well-formed request returns the standard `429 Too Many Requests` response with
+`Retry-After: 1`, without starting a use case. This is a retry hint, not a completion guarantee.
+Slots remain occupied until the actual work settles, including failures and disconnected clients.
+Malformed credentials retain `400`. Other routes and preflight are unchanged; CORS exposes
+`Retry-After`. This process-local protection adds no dependency or proxy-IP trust configuration.
+
 #### `POST /auth/register`
 
 ```json
@@ -87,12 +97,13 @@ Roles: `player` (default) and `admin`. The first admin is created by a setup scr
 }
 ```
 
-`expiresIn` is in seconds (default 7 days, configurable up to 30 days). Errors: `400`, `409` (username taken).
+`expiresIn` is in seconds (default 7 days, configurable up to 30 days). Errors: `400`, `409` (username taken), `413`, `429` (authentication admission).
 
 #### `POST /auth/login`
 
 Same body as register. `200` with the same response. Errors: `400`, `401` with the message `Invalid credentials`
 whether the username or the password is wrong, so the API does not reveal which usernames exist.
+An admission rejection returns `429` and `Retry-After`; oversized bodies retain `413`.
 
 #### `GET /auth/me` 🔒
 
