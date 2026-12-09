@@ -118,3 +118,10 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Authorized follow-up: 30 admitted operations per rolling minute, shared by login and registration.
 - Codex assisted with the bounded adapter window and HTTP regressions; no new dependency.
 - Design and verification: [change record](docs/ai/change-records/fix__auth-global-window.md).
+
+
+## Username authentication windows (2026-12-09)
+
+- Authorized final admission unit: five attempts per validated username and route per rolling minute.
+- Codex assisted with bounded buckets and HTTP regressions, preserving earlier caps and main tests.
+- Design and verification: [change record](docs/ai/change-records/fix__auth-user-window.md).

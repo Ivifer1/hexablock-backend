@@ -82,10 +82,14 @@ export class AuthController {
   })
   async register(@Body() body: unknown): Promise<AuthResponse> {
     const credentials = parseCredentials(body);
-    return this.attempts.run(async () => {
-      const result = await this.registerUser.execute(credentials);
-      return toAuthResponse(result.user, result.accessToken);
-    });
+    return this.attempts.run(
+      'register',
+      credentials.username.toString(),
+      async () => {
+        const result = await this.registerUser.execute(credentials);
+        return toAuthResponse(result.user, result.accessToken);
+      },
+    );
   }
 
   // UC-002. Signing in creates nothing, so it answers 200.
@@ -113,10 +117,14 @@ export class AuthController {
   })
   async login(@Body() body: unknown): Promise<AuthResponse> {
     const credentials = parseCredentials(body);
-    return this.attempts.run(async () => {
-      const result = await this.loginUser.execute(credentials);
-      return toAuthResponse(result.user, result.accessToken);
-    });
+    return this.attempts.run(
+      'login',
+      credentials.username.toString(),
+      async () => {
+        const result = await this.loginUser.execute(credentials);
+        return toAuthResponse(result.user, result.accessToken);
+      },
+    );
   }
 
   // UC-003. Private route: JwtAuthGuard rejects requests without a valid token.
