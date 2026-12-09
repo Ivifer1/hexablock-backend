@@ -160,7 +160,10 @@ describe('First administrator bootstrap (e2e, UC-006)', () => {
     // Arrange
     await users.createIndex({ username: 1 }, { unique: true });
     const names = [username, 'other_admin'];
-    const insertOne = mongo.Collection.prototype.insertOne;
+    const insertOne = Reflect.get(
+      mongo.Collection.prototype,
+      'insertOne',
+    ) as typeof mongo.Collection.prototype.insertOne;
     let arrived = 0;
     let release = () => {};
     const bothReady = new Promise<void>((resolve) => {
@@ -270,7 +273,10 @@ describe('First administrator bootstrap (e2e, UC-006)', () => {
   it('should_report_uncertainty_without_retry_when_insert_confirmation_is_lost', async () => {
     // Arrange
     await users.createIndex({ username: 1 }, { unique: true });
-    const insertOne = mongo.Collection.prototype.insertOne;
+    const insertOne = Reflect.get(
+      mongo.Collection.prototype,
+      'insertOne',
+    ) as typeof mongo.Collection.prototype.insertOne;
     let attempts = 0;
     const inserts = vi
       .spyOn(mongo.Collection.prototype, 'insertOne')

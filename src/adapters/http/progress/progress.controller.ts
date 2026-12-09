@@ -87,7 +87,7 @@ export class ProgressController {
   ): Promise<ProgressResponse> {
     const game = this.input.toGameId(rawGame);
     return toProgressResponse(
-      await this.getProgress.execute(UserId.of(user.id), game),
+      await this.getProgress.execute({ userId: UserId.of(user.id), gameId: game }),
     );
   }
 

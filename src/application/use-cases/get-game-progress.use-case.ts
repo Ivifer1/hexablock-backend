@@ -7,19 +7,27 @@ import {
   toProgressView,
   type ProgressView,
 } from '../progress/progress-view.js';
+import type { IUseCase } from '../use-case.js';
 
-export class GetGameProgressUseCase {
+export interface GetGameProgressInput {
+  readonly userId: UserId;
+  readonly gameId: GameId;
+}
+
+export class GetGameProgressUseCase
+  implements IUseCase<GetGameProgressInput, ProgressView>
+{
   constructor(
     private readonly progress: IProgressRepository,
     private readonly catalog: IGameProgressCatalog,
   ) {}
 
-  async execute(user: UserId, gameId: GameId): Promise<ProgressView> {
-    const model = this.catalog.modelFor(gameId);
-    const saved = await this.progress.find(user, gameId);
+  async execute(input: GetGameProgressInput): Promise<ProgressView> {
+    const model = this.catalog.modelFor(input.gameId);
+    const saved = await this.progress.find(input.userId, input.gameId);
     if (saved.isPresent()) return toProgressView(saved.get());
     return {
-      gameId,
+      gameId: input.gameId,
       bestScore: model.emptyBestScore(),
       levels: [],
       updatedAt: Optional.empty(),
