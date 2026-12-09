@@ -71,15 +71,22 @@ Roles: `player` (default) and `admin`. The first admin is created by a setup scr
 
 ### Authentication admission
 
-Login and registration share **30 admitted attempts per rolling 60 seconds** and **2 in-flight
-operations**, per application instance. Successful and failed well-formed attempts count equally;
-rejections do not consume or extend quota. Malformed credentials retain `400` without starting work.
-Admission rejection returns the standard `429 Too Many Requests` response with `Retry-After` in whole
-seconds: remaining window time, or 1 second when only concurrency is full. It is a retry hint, not a
-completion guarantee. Slots remain occupied until actual work settles, even on failure/disconnection.
-Other routes and preflight are unchanged; CORS exposes `Retry-After`. No proxy-IP trust or dependency
-is added. Counters reset on restart and are not shared across instances; an attacker can temporarily
-consume the global quota for everyone. A multi-instance deployment needs shared admission control.
+Login and registration share one in-memory limiter per application instance:
+- At most **5 admitted attempts per validated username and route** in any rolling 60 seconds.
+- At most **30 admitted attempts globally** across both routes in any rolling 60 seconds.
+- At most **2 authentication operations in flight**, until actual work settles even on failure.
+
+Successes and failures count equally. Rejected attempts never extend a window or start a use case.
+Malformed credentials retain `400` and do not start hashing or consume quota. Admission rejection
+returns the standard `429 Too Many Requests` envelope with `Retry-After` in positive whole seconds:
+remaining blocking window time, or a 1-second hint when only concurrency is full. This is not a
+completion promise. Browsers can read the header through CORS; other routes and preflight are unchanged.
+
+Keys use the validated lowercase username, never forwarded IP headers; proxy trust is unchanged.
+The global window also bounds active username buckets to at most 30. Counters reset on restart and
+are not shared across instances. An attacker can exhaust the global quota for everyone; this
+availability tradeoff bounds work on the current instance without a distributed store. Scaling to
+multiple instances requires shared admission control. No new dependency or credential policy is added.
 
 #### `POST /auth/register`
 

@@ -46,6 +46,8 @@ Documentation reconciliation: this specification remains `Draft`; implementation
 - BR-002-2: A wrong username and a wrong password get the same status, the same message and a similar response
   time, so the API does not reveal which usernames exist.
 
-## Open questions
-- Brute force: without a per-IP rate limit, anyone can try passwords without limit. The rate limit is a pending
-  team decision (security review of #17, item 2).
+## Security admission policy
+- The maintainer authorized authentication admission on 2026-12-09: 5 attempts per username/route
+  and 30 total per rolling minute, with 2 operations in flight per instance. Exceeding a limit returns
+  429 and Retry-After without starting a use case or issuing a token. See the [API contract](../api-contract.md#authentication-admission).
+  No per-IP trust or distributed store is introduced. The formal specification status remains Draft.
