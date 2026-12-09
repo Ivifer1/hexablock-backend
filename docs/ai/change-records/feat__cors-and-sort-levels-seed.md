@@ -64,3 +64,25 @@ When running `hexablock-client` (Expo Web on `localhost:8081`) against `hexabloc
 
 ## AI usage
 Antigravity (Gemini) implemented CORS enablement, the idempotent 10-level Hexa Sort seed command, and unit tests on branch `feat/cors-and-sort-levels-seed`. Human approval in `Status: APPROVED` pending review.
+
+## Authorized corrective follow-up
+
+The user requested the confirmed review fixes: "vamos a hacer esas correcciones pues".
+The original approval marker above is unchanged. This is a corrective follow-up, not
+a new approval of the original index-management behaviour.
+
+- Keep CORS and the ten level definitions unchanged.
+- Remove index reconciliation from the content seed, including automatic model indexing.
+  Reuse `MongoLevelWriteReadiness` to require the existing unique level-order index.
+- Reject order conflicts and unconfirmed replacements; a concurrent duplicate ID is
+  skipped only when the existing record can be confirmed.
+- Return a nonzero command result with a safe diagnostic on failures; earlier confirmed
+  writes may remain. The seed does not claim transactional all-or-nothing behaviour.
+- Keep unchanged successful default/replacement summaries and explicit replacement options.
+- Move seed coverage into Mother -> Test API -> clean stories and run it explicitly with
+  `npm run test:seed` in CI, independently of business-unit/integration discovery.
+- No changes to domain/application production rules, HTTP contracts, CORS, dependencies,
+  level definitions or stored project data are authorized or performed by this follow-up.
+
+Risk: items 1 (existing stored levels through explicit replacement), 4 (duplicate/write
+confirmation), and 5 (CI test discovery). Independent verification is required.

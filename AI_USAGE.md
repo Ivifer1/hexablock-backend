@@ -47,6 +47,18 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Scope: instruction files only; existing tests, production, runner configuration and dependencies are unchanged.
 - Validation: structural readback and template/copy consistency checks; human review and publication remain pending.
 
+## Sort seed safety follow-up
+
+- Human request: apply the confirmed PR #92 review corrections without publishing or merging.
+- Changes: remove implicit index administration; require the existing level-order index;
+  reject occupied orders and unconfirmed replacements; confirm concurrent duplicate IDs.
+- Tests: move the four original seed scenarios into focused Mother/Test API stories;
+  add regression cases and a dedicated runner with disposable MongoDB checks in CI.
+- Evidence: the original command failed six targeted assertions before the production fix;
+  runtime verification results are reported separately rather than inferred from test presence.
+- The original PR's index provisioning is historical behaviour; this follow-up deliberately
+  removes it from the content seed and requires separately reviewed index preparation.
+
 ## Critical Evaluation
 
 - No measured percentage of generated code is available; this record does not estimate one.
