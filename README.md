@@ -122,6 +122,14 @@ Do not put actual credentials in shared examples, screenshots or copied terminal
 
 Business routes live under `/api/v1`; the health check is `GET /health`. See the [full API contract](docs/specs/api-contract.md).
 
+### Hosted API
+
+The shared backend is available at `https://hexablock-backend.onrender.com`.
+Use [`GET /health`](https://hexablock-backend.onrender.com/health) for its public health check;
+business endpoints use `https://hexablock-backend.onrender.com/api/v1` and the authentication
+rules below. This is the REST API, not a hosted mobile-client page. Database credentials and
+JWT signing secrets remain deployment environment settings, never repository content.
+
 ### Implemented routes
 
 Paths below are relative to `/api/v1`, except `/health`.
@@ -293,6 +301,10 @@ See [AI_USAGE.md](AI_USAGE.md).
 ## Contributing
 
 - Branch from `main` and open a pull request; direct pushes to `main` are blocked.
+- The backend uses `main` as its integration branch and does not maintain a `dev` branch. The client
+  repository has its own workflow; this backend policy does not change it.
+- The required `checks` CI job must pass before integration. Review by another team member is
+  recommended, but GitHub does not require an approving review. Administrator bypass is disabled.
 - Integrate approved pull requests using merge commits, preserving their individual commits. Do not squash or rebase merge.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) in English:
   `type(scope): lowercase imperative summary`, for example `feat(auth): add login endpoint`.
