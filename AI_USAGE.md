@@ -111,3 +111,10 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Explicit maintainer request: choose and implement suitable authentication limits, then publish safely.
 - Codex assisted with the HTTP admission wrapper and its regression; no new dependency.
 - Design and verification: [change record](docs/ai/change-records/fix__auth-concurrency-limit.md).
+
+
+## Global authentication window (2026-12-09)
+
+- Authorized follow-up: 30 admitted operations per rolling minute, shared by login and registration.
+- Codex assisted with the bounded adapter window and HTTP regressions; no new dependency.
+- Design and verification: [change record](docs/ai/change-records/fix__auth-global-window.md).

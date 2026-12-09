@@ -106,6 +106,47 @@ export class AuthLimitsTestAPI {
     return this.hasher.whenPending(2);
   }
 
+  async whenPlayerIsRegistered() {
+    const response = await this.whenAuthenticationIsRequested('register', {
+      username: 'quota_owner',
+      password: 'correct-horse',
+    });
+    if (response.status !== 201) throw new Error('Test registration failed');
+    return { token: response.body.accessToken as string };
+  }
+
+  async whenUserRecordsAreCounted(): Promise<number> {
+    return this.connection.collection('users').countDocuments();
+  }
+
+  async whenPublicHealthIsRead() {
+    return (await request(this.app.getHttpServer()).get('/health')).status;
+  }
+
+  async whenAuthPreflightIsRequested() {
+    return (
+      await request(this.app.getHttpServer())
+        .options('/api/v1/auth/login')
+        .set('Origin', 'https://example.test')
+        .set('Access-Control-Request-Method', 'POST')
+    ).status;
+  }
+
+  async whenCurrentUserIsRead(token: string) {
+    return (
+      await request(this.app.getHttpServer())
+        .get('/api/v1/auth/me')
+        .auth(token, { type: 'bearer' })
+    ).status;
+  }
+
+  async whenProgressIsRead(gameId: string, token: string) {
+    const response = await request(this.app.getHttpServer())
+      .get(`/api/v1/progress/${gameId}`)
+      .auth(token, { type: 'bearer' });
+    return { status: response.status };
+  }
+
   whenSecondsElapse(seconds: number): void {
     this.instant = new Date(
       Date.parse('2026-11-25T09:00:00.000Z') + seconds * 1000,

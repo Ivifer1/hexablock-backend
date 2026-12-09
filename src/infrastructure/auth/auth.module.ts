@@ -48,7 +48,8 @@ import {
     { provide: CLOCK, useFactory: () => new SystemClock() },
     {
       provide: AuthAttemptLimiter,
-      useFactory: () => new AuthAttemptLimiter(),
+      useFactory: (clock: IClock) => new AuthAttemptLimiter(clock),
+      inject: [CLOCK],
     },
     { provide: PASSWORD_HASHER, useFactory: () => new ScryptPasswordHasher() },
     {

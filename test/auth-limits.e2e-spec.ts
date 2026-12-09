@@ -62,4 +62,80 @@ describe('UC-001/UC-002 authentication concurrency', () => {
     expect(blockedAgain.status).toBe(429);
     expect(nextCompleted.map((reply) => reply.status)).toEqual([401, 401]);
   });
+  it('should_bound_total_authentication_without_affecting_other_routes_when_usernames_change', async () => {
+    // Given (Arrange)
+    const player = await api.whenPlayerIsRegistered();
+    const admitted = [];
+    for (let index = 0; index < 29; index += 1)
+      admitted.push(
+        await api.whenAuthenticationIsRequested(
+          'login',
+          AuthLimitsMother.distinctPlayer(index),
+        ),
+      );
+    // When (Act)
+    const blockedLogin = await api.whenAuthenticationIsRequested(
+      'login',
+      AuthLimitsMother.distinctPlayer(99),
+    );
+    const blockedRegister = await api.whenAuthenticationIsRequested(
+      'register',
+      AuthLimitsMother.distinctPlayer(100),
+    );
+    const health = await api.whenPublicHealthIsRead();
+    const preflight = await api.whenAuthPreflightIsRequested();
+    const me = await api.whenCurrentUserIsRead(player.token);
+    const progress = await api.whenProgressIsRead('hexa-relic', player.token);
+    api.whenSecondsElapse(60);
+    const recovered = await api.whenAuthenticationIsRequested(
+      'login',
+      AuthLimitsMother.distinctPlayer(99),
+    );
+    // Then (Assert)
+    expect(admitted.every((reply) => reply.status === 401)).toBe(true);
+    expect(blockedLogin.status).toBe(429);
+    expect(blockedRegister.status).toBe(429);
+    expect(blockedRegister.body.accessToken).toBeUndefined();
+    expect(await api.whenUserRecordsAreCounted()).toBe(1);
+    expect(blockedLogin.retryAfter).toBe('60');
+    expect([health, preflight, me, progress.status]).toEqual([
+      200, 204, 200, 200,
+    ]);
+    expect(recovered.status).toBe(401);
+  });
+
+  it('should_keep_recent_global_attempts_when_only_the_oldest_expires', async () => {
+    // Given (Arrange)
+    await api.whenAuthenticationIsRequested(
+      'login',
+      AuthLimitsMother.distinctPlayer(0),
+    );
+    api.whenSecondsElapse(59);
+    for (let index = 1; index < 30; index += 1) {
+      await api.whenAuthenticationIsRequested(
+        'login',
+        AuthLimitsMother.distinctPlayer(index),
+      );
+    }
+    // When (Act)
+    const blocked = await api.whenAuthenticationIsRequested(
+      'login',
+      AuthLimitsMother.distinctPlayer(30),
+    );
+    api.whenSecondsElapse(60);
+    const admitted = await api.whenAuthenticationIsRequested(
+      'login',
+      AuthLimitsMother.distinctPlayer(30),
+    );
+    const stillBlocked = await api.whenAuthenticationIsRequested(
+      'login',
+      AuthLimitsMother.distinctPlayer(31),
+    );
+    // Then (Assert)
+    expect(blocked.status).toBe(429);
+    expect(blocked.retryAfter).toBe('1');
+    expect(admitted.status).toBe(401);
+    expect(stillBlocked.status).toBe(429);
+    expect(stillBlocked.retryAfter).toBe('59');
+  });
 });

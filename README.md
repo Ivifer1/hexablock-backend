@@ -139,12 +139,15 @@ Public registration never grants administrator privileges.
 
 ### Authentication admission
 
-Login and registration share a limit of **2 in-flight operations per application instance**.
-A third well-formed request returns the standard `429 Too Many Requests` response with
-`Retry-After: 1`, without starting a use case. This is a retry hint, not a completion guarantee.
-Slots remain occupied until the actual work settles, including failures and disconnected clients.
-Malformed credentials retain `400`. Other routes and preflight are unchanged; CORS exposes
-`Retry-After`. This process-local protection adds no dependency or proxy-IP trust configuration.
+Login and registration share **30 admitted attempts per rolling 60 seconds** and **2 in-flight
+operations**, per application instance. Successful and failed well-formed attempts count equally;
+rejections do not consume or extend quota. Malformed credentials retain `400` without starting work.
+Admission rejection returns the standard `429 Too Many Requests` response with `Retry-After` in whole
+seconds: remaining window time, or 1 second when only concurrency is full. It is a retry hint, not a
+completion guarantee. Slots remain occupied until actual work settles, even on failure/disconnection.
+Other routes and preflight are unchanged; CORS exposes `Retry-After`. No proxy-IP trust or dependency
+is added. Counters reset on restart and are not shared across instances; an attacker can temporarily
+consume the global quota for everyone. A multi-instance deployment needs shared admission control.
 
 ### API documentation
 

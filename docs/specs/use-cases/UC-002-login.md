@@ -34,8 +34,8 @@ Documentation reconciliation: this specification remains `Draft`; implementation
 - **A3 (at step 4) The password does not match:** 1. System responds `401` with the message `Invalid credentials`
   (BR-002-2). 2. Use case ends without a token.
 
-- **Admission rejected:** The shared authentication concurrency limit returns `429` with
-  `Retry-After: 1`; no use case starts and no account or token is created.
+- **Admission rejected:** The shared authentication admission limit returns `429` with
+  `Retry-After` in positive whole seconds; no use case starts and no account or token is created.
 
 ## Postconditions
 - Success: the response token identifies the user and carries their role.
