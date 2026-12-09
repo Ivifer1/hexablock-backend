@@ -28,4 +28,4 @@ Ranking scope and score values live here, but public leaderboard projections and
 ## Verification
 
 Domain behavior tests live in [`test/domain`](../../test/domain).
-The [architecture tests](../../test/architecture/layer-boundaries.spec.ts) pin the lint restrictions between layers.
+Lint enforces the configured layer restrictions; the separate architecture-test suite is not retained in the current evaluation scope.

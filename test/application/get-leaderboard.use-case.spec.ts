@@ -1,44 +1,107 @@
 import { describe, expect, it } from 'vitest';
-import { GameId } from '../../src/domain/game/game-id.js';
-import { RankingScope } from '../../src/domain/score/ranking-scope.js';
-import { Score } from '../../src/domain/score/score.js';
-import { AchievedAt } from '../../src/domain/score/achieved-at.js';
-import { Count } from '../../src/domain/shared/count.js';
-import { Username } from '../../src/domain/user/username.js';
-import type { ILeaderboardQuery, LeaderboardCandidate } from '../../src/application/ports/leaderboard-query.js';
-import { GetLeaderboardUseCase } from '../../src/application/use-cases/get-leaderboard.use-case.js';
+import { RankingTestAPI } from '../support/leaderboard/ranking.test-api.js';
 
-const scope = RankingScope.forGame(GameId.of('hexa-merge'));
-function row(username: string, score: number, hour = 10): LeaderboardCandidate {
-  return { username: Username.of(username), score: Score.of(score), achievedAt: AchievedAt.of(new Date(Date.UTC(2026, 10, 1, hour))) };
-}
-class FakeQuery implements ILeaderboardQuery {
-  constructor(readonly rows: readonly LeaderboardCandidate[], private readonly failure?: Error) {}
-  read(_scope: RankingScope, limit: Count): Promise<readonly LeaderboardCandidate[]> {
-    return this.failure ? Promise.reject(this.failure) : Promise.resolve(this.rows.slice(0, limit.toNumber()));
-  }
-}
-describe('UC-011 GetLeaderboardUseCase', () => {
-  it.each([
-    { rows: [row('alice', 120), row('bruno', 120), row('carol', 90)], limit: 10, ranks: [1, 1, 3] },
-    { rows: [row('alice', 120), row('bruno', 120, 11)], limit: 10, ranks: [1, 2] },
-    { rows: [row('alice', 120), row('bruno', 120)], limit: 1, ranks: [1] },
-    { rows: [], limit: 10, ranks: [] },
-  ])('should_assign_competition_ranks_when_reading_$ranks', async ({ rows, limit, ranks }) => {
-    // Arrange
-    const useCase = new GetLeaderboardUseCase(new FakeQuery(rows));
-    // Act
-    const result = await useCase.execute({ scope, limit: Count.of(limit) });
-    // Assert
-    expect(result).toStrictEqual(rows.slice(0, limit).map((candidate, index) => ({ ...candidate, rank: Count.of(ranks[index]!) })));
+describe('UC-011 Assign ranking positions', () => {
+  it('should_share_rank_and_skip_occupied_places_when_score_and_time_are_tied', async () => {
+    // Given (Arrange)
+    const ranking = new RankingTestAPI().givenPlayersTiedOnScoreAndTime();
+
+    // When (Act)
+    await ranking.whenRankingIsRead();
+
+    // Then (Assert)
+    expect(ranking.entries()).toEqual([
+      {
+        username: 'alice',
+        score: 120,
+        achievedAt: '2026-11-01T10:00:00.000Z',
+        rank: 1,
+      },
+      {
+        username: 'bruno',
+        score: 120,
+        achievedAt: '2026-11-01T10:00:00.000Z',
+        rank: 1,
+      },
+      {
+        username: 'carol',
+        score: 90,
+        achievedAt: '2026-11-01T11:00:00.000Z',
+        rank: 3,
+      },
+    ]);
+    expect(ranking.failureKind()).toBeNull();
   });
-  it('should_propagate_failure_when_the_ranking_cannot_be_read', async () => {
-    // Arrange
-    const failure = new Error('Ranking read failed');
-    const useCase = new GetLeaderboardUseCase(new FakeQuery([], failure));
-    // Act
-    const result = useCase.execute({ scope, limit: Count.of(10) });
-    // Assert
-    await expect(result).rejects.toBe(failure);
+
+  it('should_assign_distinct_positions_when_equal_scores_have_different_times', async () => {
+    // Given (Arrange)
+    const ranking =
+      new RankingTestAPI().givenEqualScoresAchievedAtDifferentTimes();
+
+    // When (Act)
+    await ranking.whenRankingIsRead();
+
+    // Then (Assert)
+    expect(ranking.entries()).toEqual([
+      {
+        username: 'alice',
+        score: 120,
+        achievedAt: '2026-11-01T10:00:00.000Z',
+        rank: 1,
+      },
+      {
+        username: 'bruno',
+        score: 120,
+        achievedAt: '2026-11-01T11:00:00.000Z',
+        rank: 2,
+      },
+    ]);
+  });
+
+  it('should_return_only_the_requested_prefix_when_places_are_limited', async () => {
+    // Given (Arrange)
+    const ranking = new RankingTestAPI()
+      .givenPlayersTiedOnScoreAndTime()
+      .givenOneRequestedPlace();
+
+    // When (Act)
+    await ranking.whenRankingIsRead();
+
+    // Then (Assert)
+    expect(ranking.entries()).toEqual([
+      {
+        username: 'alice',
+        score: 120,
+        achievedAt: '2026-11-01T10:00:00.000Z',
+        rank: 1,
+      },
+    ]);
+    expect(ranking.requestedLimit()).toBe(1);
+  });
+
+  it('should_return_no_entries_when_no_scores_are_recorded', async () => {
+    // Given (Arrange)
+    const ranking = new RankingTestAPI().givenNoRecordedScores();
+
+    // When (Act)
+    await ranking.whenRankingIsRead();
+
+    // Then (Assert)
+    expect(ranking.entries()).toEqual([]);
+    expect(ranking.failureKind()).toBeNull();
+  });
+
+  it('should_return_no_partial_ranking_when_the_read_fails', async () => {
+    // Given (Arrange)
+    const ranking = new RankingTestAPI()
+      .givenPlayersTiedOnScoreAndTime()
+      .givenRankingUnavailable();
+
+    // When (Act)
+    await ranking.whenRankingIsRead();
+
+    // Then (Assert)
+    expect(ranking.failureKind()).toBe('RANKING_UNAVAILABLE');
+    expect(ranking.entries()).toBeNull();
   });
 });
