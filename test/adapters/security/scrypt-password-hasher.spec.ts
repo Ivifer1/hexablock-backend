@@ -73,7 +73,7 @@ describe('ScryptPasswordHasher (UC-001, BR-001-5)', () => {
     expect(matches).toBe(false);
   });
 
-  it('should_verify_hash_stored_with_another_cost', async () => {
+  it('should_verify_when_hash_was_stored_with_another_cost', async () => {
     // Arrange: a hash made with a lower cost, as if the cost was raised later.
     const salt = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
     const key = scryptSync('correct-horse', salt, 64, { N: 2 ** 14, r: 8, p: 1 });
