@@ -21,6 +21,7 @@ interface JsonContent {
 }
 
 interface ContractResponse extends Partial<JsonContent> {
+  readonly headers?: Readonly<Record<string, unknown>>;
   readonly description: string;
 }
 
@@ -46,8 +47,8 @@ const operations = [
   ['get', '/api/v1/auth/me', ['200', '401', '500']],
   ['get', '/api/v1/levels', ['200', '400', '404', '500']],
   ['get', '/api/v1/levels/{id}', ['200', '404', '500']],
-  ['post', '/api/v1/auth/login', ['200', '400', '401', '413', '500']],
-  ['post', '/api/v1/auth/register', ['201', '400', '409', '413', '500']],
+  ['post', '/api/v1/auth/login', ['200', '400', '401', '413', '429', '500']],
+  ['post', '/api/v1/auth/register', ['201', '400', '409', '413', '429', '500']],
   ['post', '/api/v1/scores', ['201', '400', '401', '404', '413', '500']],
 ] as const;
 
@@ -248,6 +249,11 @@ describe('Read the running API documentation (e2e, UC-007)', () => {
     for (const [method, path, codes] of operations) {
       const operation = document.paths[path][method];
       expect(Object.keys(operation.responses)).toEqual(codes);
+      if (path === '/api/v1/auth/login' || path === '/api/v1/auth/register') {
+        expect(operation.responses['429'].headers).toMatchObject({
+          'Retry-After': { schema: { type: 'integer', minimum: 1 } },
+        });
+      }
       const auth = operation.security ?? [];
       if (
         path === '/api/v1/auth/me' ||

@@ -104,3 +104,10 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Request: scoped Mongoose update, then explicitly authorized publication and merge after green CI.
 - Tool: Codex. Changed only the Mongoose manifest lower bound and locked package to 9.12.2.
 - Rationale and verification: [change record](docs/ai/change-records/fix__mongoose-security-patch.md).
+
+
+## Authentication concurrency protection (2026-12-09)
+
+- Explicit maintainer request: choose and implement suitable authentication limits, then publish safely.
+- Codex assisted with the HTTP admission wrapper and its regression; no new dependency.
+- Design and verification: [change record](docs/ai/change-records/fix__auth-concurrency-limit.md).
