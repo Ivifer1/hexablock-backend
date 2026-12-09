@@ -225,6 +225,26 @@ E2E tests start one `mongodb-memory-server` instance for the whole run (it downl
 
 Tests follow the AAA pattern and are named `should_[expected_result]_when_[condition]`. CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit, e2e and build on every pull request.
 
+## Seed the default Hexa Fit levels
+
+Run `npm run build`, then `npm run seed:fit` with `MONGODB_URI` set in the process
+environment. Existing IDs are preserved by default. Set `SEED_REPLACE=true` only
+when replacement of existing level content is intended.
+
+The seed checks the existing full, non-partial, non-sparse unique `{ gameId: 1, order: 1 }`
+index on `levels` before writing. It does not create, remove or reconcile indexes,
+and does not manage progress or personal-best collections. Index preparation must
+be reviewed separately; do not add the content seed to application startup.
+
+Exit codes: `0` means complete success, `1` means failure, and `2` means missing
+configuration. An occupied order or unconfirmed replacement is a failure, not an
+idempotent skip. Earlier writes can remain after failure; inspect the diagnostic
+before retrying. The command does not provide an all-or-nothing transaction.
+
+Run `npm run test:seed:fit` for the focused Mother -> Test API -> clean-story checks
+and disposable-Mongo command checks. CI runs this suite explicitly, independently
+of business-unit/integration discovery and of the separate Sort seed runner.
+
 ## AI Usage
 
 See [AI_USAGE.md](AI_USAGE.md).
