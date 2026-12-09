@@ -22,9 +22,10 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "typecheck": "tsc --noEmit",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:integration": "vitest run --config vitest.config.integration.ts",
+    "test:architecture": "vitest run --config vitest.config.architecture.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
