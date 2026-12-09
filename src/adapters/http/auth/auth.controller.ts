@@ -71,7 +71,7 @@ export class AuthController {
   @ApiHttpError(413, 'Request body too large.')
   @ApiResponse({
     status: 429,
-    description: 'Authentication concurrency limit reached.',
+    description: 'Authentication attempt or concurrency limit reached.',
     schema: schemaRef('Error'),
     headers: {
       'Retry-After': {
@@ -102,7 +102,7 @@ export class AuthController {
   @ApiHttpError(413, 'Request body too large.')
   @ApiResponse({
     status: 429,
-    description: 'Authentication concurrency limit reached.',
+    description: 'Authentication attempt or concurrency limit reached.',
     schema: schemaRef('Error'),
     headers: {
       'Retry-After': {
