@@ -23,17 +23,17 @@ The shared validator checks the board but has no concrete Fit or Sort strategy. 
 | `HexaFitSection`, `HexaSortSection` | Immutable models / domain | Implement `ILevelSection` and hold typed values and defensive copies of collections. |
 | `HexaFitSectionValidator` | Strategy / domain | Validate the Fit section, piece geometry, total area and star thresholds. |
 | `HexaSortSectionValidator` | Strategy / domain | Validate the Sort goal, semantic color ids, stack heights and optional seed. |
-| `ILevelSectionValidator`, `LevelValidator` | Strategy contract and domain service | Pass the already-resolved `IBoardTopology` as a required second argument to `validate(level, topology)`. |
+| `ILevelSectionValidator`, `LevelValidator` | Strategy contract and validation service | Pass the already-resolved `IBoardTopology` as a required second argument to `validate(level, topology)`. |
 | Shared cell-connectivity predicate | Function / domain | Extract the existing traversal unchanged in intent and reuse it for boards and Fit pieces. |
 | Levels composition factory | Factory / infrastructure | Register Fit, Sort and the existing hex-axial topology in one place; no HTTP or Nest module wiring yet. |
 
 - Keep coordinate dimension checks before traversal. Check the piece origin with `RawCoord.isOrigin()` (all coordinates zero), not a two-component literal in the algorithm. Compare cells and ids by value. The Fit area check does not attempt to solve the puzzle.
-- Keep numeric and text data in value objects and optional seed in `Optional<Seed>`. Reuse `RawCoord`, `Count`, `Optional` and `DomainError`. Each strategy rejects an incompatible section type even if it reports the expected key. Preserve existing common validation order and errors.
+- Keep numeric and text data in dataTypes and optional seed in `Optional<Seed>`. Reuse `RawCoord`, `Count`, `Optional` and `DomainError`. Each strategy rejects an incompatible section type even if it reports the expected key. Preserve existing common validation order and errors.
 - The issue names `GameCatalog` as the registry, but it exists only in the current UML, not the backend source. Use `LevelValidator.registerSection` as the sole registry for this change. This deviation was accepted as part of the human-approved proposal.
 
 ## Clean Architecture
 
-Infrastructure composes domain strategies. The domain uses its own strategy interfaces and value objects; it does not depend on NestJS, MongoDB, JSON parsing, or a transport port. No new generic type parameters or external ports are needed.
+Infrastructure composes domain strategies. The domain uses its own strategy interfaces and dataTypes; it does not depend on NestJS, MongoDB, JSON parsing, or a transport port. No new generic type parameters or external ports are needed.
 
 ## SOLID and design patterns
 

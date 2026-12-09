@@ -21,7 +21,7 @@ API has no `/api/v1` prefix and no error body in the contract's shape.
 
 | Type | Kind | Layer | Responsibility (one sentence) |
 | --- | --- | --- | --- |
-| `Password` | value object | domain (`user/password.ts`) | A plain password that follows BR-001-2 (at least 8 characters); never stored. |
+| `Password` | dataType | domain (`user/password.ts`) | A plain password that follows BR-001-2 (at least 8 characters); never stored. |
 | `ErrorCode` | enum (changed) | domain | Adds `InvalidPassword` and `UsernameTaken`. |
 | `IUseCase<TInput, TOutput>` | input port | application (`use-case.ts`) | One `execute(input)`; future AOP decorators (logging, caching) wrap it. |
 | `IPasswordHasher` | output port | application (`ports/password-hasher.ts`) | `hash(password): Promise<PasswordHash>`. `verify` arrives with login (#18). |
@@ -44,7 +44,7 @@ API has no `/api/v1` prefix and no error body in the contract's shape.
 New dependency: `@nestjs/jwt@12.0.3` (official NestJS package; peer range accepts Nest 12; one month old, chosen over
 12.0.4 published 5 days ago). Hashing needs no package: `scrypt` is built into Node.
 
-Validation happens at the edge (adapters) but the rules live only once, in the value objects: `parseCredentials` calls
+Validation happens at the edge (adapters) but the rules live only once, in the dataTypes: `parseCredentials` calls
 `Username.of` and `Password.of`, collects their `DomainError`s, and throws one `RequestValidationError` with a
 `details` entry per invalid field. The use case receives `Username` and `Password`, already valid.
 
@@ -77,7 +77,7 @@ Validation happens at the edge (adapters) but the rules live only once, in the v
 - **bcrypt instead of scrypt:** better known, but it is a native package (compiles on install) or a pure-JS port.
   `scrypt` is built into Node and recommended by OWASP, so no dependency.
 - **`class-validator` DTOs for the `400`:** the NestJS default, but it is two new packages and repeats the username
-  rule that `Username` already has. The parser reuses the value objects.
+  rule that `Username` already has. The parser reuses the dataTypes.
 - **Hand-made JWT with `node:crypto`:** no dependency, but writing token signing by hand is a security risk.
 - **Doing login (#18) first:** register would wait for the token issuer. Creating `ITokenIssuer` here lets #18 reuse it.
 - **Full error format now (#20):** this change only covers the errors of UC-001 (`400` from the parser, `409`). #20
@@ -170,5 +170,5 @@ dependency `@nestjs/throttler`) and goes to its own issue.
 - Prompt: "sí, sigamos con el #17" (yes, let's continue with #17).
 - The AI produced UC-001, this proposal, the tests, the use case, the ports, the adapters, the module and the docs.
 - The team (Ivifer1) approved the proposal, including the new dependency, before any code under `src/` was written.
-- Lesson: building request fields through the value objects keeps each rule in one place and still reports every
+- Lesson: building request fields through the dataTypes keeps each rule in one place and still reports every
   invalid field in a single `400`.

@@ -23,22 +23,22 @@ The domain must stay free of primitives (team rule: only `boolean` is allowed) a
 
 | Type | Kind | Layer | Responsibility (one sentence) |
 | --- | --- | --- | --- |
-| `Optional<T>` | value object (generic) | domain (`shared/optional.ts`) | Models a value that may be absent, so no `null`/`undefined` crosses the domain. |
+| `Optional<T>` | dataType (generic) | domain (`shared/optional.ts`) | Models a value that may be absent, so no `null`/`undefined` crosses the domain. |
 | `DomainError` | class | domain (`shared/domain-error.ts`) | Error raised when an invariant breaks; carries an `ErrorCode`, the HTTP text is built later by the error filter (#20). |
 | `ErrorCode` | enum | domain (`shared/error-code.ts`) | Stable codes: `InvalidUserId`, `InvalidUsername`, `InvalidPasswordHash`. |
-| `UserId` | value object | domain (`user/user-id.ts`) | Opaque user identity; rejects a blank value. |
-| `Username` | value object | domain (`user/username.ts`) | Enforces the contract rule: 3–20 characters, lowercase letters, digits and `_`. |
-| `PasswordHash` | value object | domain (`user/password-hash.ts`) | Holds an already hashed password; rejects a blank value. Never holds the plain password. |
+| `UserId` | dataType | domain (`user/user-id.ts`) | Opaque user identity; rejects a blank value. |
+| `Username` | dataType | domain (`user/username.ts`) | Enforces the contract rule: 3–20 characters, lowercase letters, digits and `_`. |
+| `PasswordHash` | dataType | domain (`user/password-hash.ts`) | Holds an already hashed password; rejects a blank value. Never holds the plain password. |
 | `Role` | enum | domain (`user/role.ts`) | `Player` and `Admin`. |
-| `User` | aggregate root | domain (`user/user.ts`) | A registered player; `create(...)` always starts as `Player`, `restore(...)` rebuilds a stored user, `isAdmin()`. |
+| `User` | entity | domain (`user/user.ts`) | A registered player; `create(...)` always starts as `Player`, `restore(...)` rebuilds a stored user, `isAdmin()`. |
 | `IUserRepository` | output port | application (`ports/user-repository.ts`) | `nextId()`, `findById(id)`, `findByUsername(username)`, `save(user)`. |
 | `UserDocument` / `UserSchema` | Mongoose schema | adapters (`persistence/mongo/user.schema.ts`) | Stored shape; unique index on `username`. |
 | `UserMapper` | mapper | adapters (`persistence/mongo/user.mapper.ts`) | `toDomain(doc)` and `toDocument(user)`. |
 | `MongoUserRepository` | adapter | adapters (`persistence/mongo/mongo-user.repository.ts`) | Implements `IUserRepository` with a Mongoose model. |
 
-How each value object exposes its value: a static factory `of(raw: string)` validates and builds it, and `toString()`
-returns the raw value. The raw `string` only exists in those two edges (input and output of the value object), which
-the mapper and the DTOs need; inside the domain, every signature uses the value object. `equals(other)` compares two
+How each dataType exposes its value: a static factory `of(raw: string)` validates and builds it, and `toString()`
+returns the raw value. The raw `string` only exists in those two edges (input and output of the dataType), which
+the mapper and the DTOs need; inside the domain, every signature uses the dataType. `equals(other)` compares two
 values of the same type.
 
 Two changes from the diagram, both needed to keep the domain pure:
@@ -57,7 +57,7 @@ Two changes from the diagram, both needed to keep the domain pure:
 - The existing oxlint rules already forbid Mongoose in `domain` and `application`; they stay untouched.
 
 ## SOLID
-- **SRP:** each value object guards one rule; `UserMapper` only translates; `MongoUserRepository` only reads and writes.
+- **SRP:** each dataType guards one rule; `UserMapper` only translates; `MongoUserRepository` only reads and writes.
 - **ISP:** `IUserRepository` has only the four operations that #17–#19 need, not a generic CRUD interface.
 - **DIP:** use cases will depend on `IUserRepository` (application), never on `MongoUserRepository` or Mongoose.
 - **LSP:** any implementation of `IUserRepository` (Mongo, or the in-memory fake used by unit tests in #17) must pass
@@ -80,7 +80,7 @@ Two changes from the diagram, both needed to keep the domain pure:
 ## Alternatives considered
 - **The database assigns the id on `save`:** `User` would need an "id not assigned yet" state (an `Optional<UserId>`
   everywhere). `nextId()` in the port keeps the id mandatory from the start. Cost: one more method in the port.
-- **Value objects expose `.value` instead of `toString()`:** shorter, but a public primitive field breaks the team
+- **dataTypes expose `.value` instead of `toString()`:** shorter, but a public primitive field breaks the team
   rule that the primitive is private.
 - **Integration tests in a third Vitest config (`*.int-spec.ts` + `test:int` script):** cleaner separation, but it
   means editing CI. Proposed instead: the e2e config also picks up `*.int-spec.ts` files, so `npm run test:e2e` runs
@@ -96,7 +96,7 @@ Two changes from the diagram, both needed to keep the domain pure:
 | Username with forbidden characters | `should_throw_invalid_username_when_value_has_uppercase_or_symbols` | unit |
 | UserId not blank | `should_throw_invalid_user_id_when_value_is_blank` | unit |
 | PasswordHash not blank | `should_throw_invalid_password_hash_when_value_is_blank` | unit |
-| Value object equality | `should_be_equal_when_both_usernames_have_the_same_value` | unit |
+| dataType equality | `should_be_equal_when_both_usernames_have_the_same_value` | unit |
 | New users are players | `should_create_player_when_user_is_created` | unit |
 | Admin check | `should_report_admin_when_user_is_restored_as_admin` | unit |
 | Optional present / empty | `should_return_value_when_optional_is_present`, `should_return_fallback_when_optional_is_empty` | unit |
@@ -110,7 +110,7 @@ Two changes from the diagram, both needed to keep the domain pure:
 | Domain stays free of Mongoose | existing `layer-boundaries.spec.ts` | architecture |
 
 ## Open questions for the team
-1. Resolved (Ivifer1, 2026-11-11): `toString()` is accepted as the only exit of a value object's raw value. The
+1. Resolved (Ivifer1, 2026-11-11): `toString()` is accepted as the only exit of a dataType's raw value. The
    primitive never travels through the domain; only outer layers (mapper, DTOs) call it at the boundary.
 2. When two people register the same username at the same time, MongoDB's unique index rejects the second one. The
    translation of that error into `409 Username already taken` belongs to #17 (with the use case and its typed error);
@@ -127,7 +127,7 @@ Built as proposed, with these details:
   it with `new Types.ObjectId()`, so ids are unique without a round trip to the database.
 - `save` is `replaceOne(..., { upsert: true })`: it creates or replaces by id. A duplicate username with a different id
   hits the unique index and rejects (MongoDB error E11000); #17 translates it into `409`.
-- `UserMapper.toDomain` rebuilds through the value objects, so corrupt stored data fails loudly instead of creating an
+- `UserMapper.toDomain` rebuilds through the dataTypes, so corrupt stored data fails loudly instead of creating an
   invalid `User`. An unknown stored role throws.
 - `Optional.get()` on an empty value throws a plain `Error`: it is a programming mistake, not a broken business rule,
   so it has no `ErrorCode`.

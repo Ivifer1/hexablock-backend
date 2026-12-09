@@ -142,7 +142,7 @@ function progressResponse(updatedAt: SchemaObject): SchemaObject {
 }
 
 // These describe the existing wire contract. Request parsing and validation
-// remain the responsibility of the existing HTTP adapters and value objects.
+// remain the responsibility of the existing HTTP adapters and dataTypes.
 export const apiSchemas: Record<Model, SchemaObject> = {
   Health: {
     type: 'object',

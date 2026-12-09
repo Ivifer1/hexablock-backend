@@ -80,7 +80,7 @@ Compare progress inside the guarded save, not after a separate controller read. 
 
 ## Extensibility and infrastructure independence
 
-A new variant that uses an existing progress model adds a composition registration and, if needed, existing-path level registrations. It does not require edits to the controller, use cases, aggregate merge, repository or schema. A database replacement must preserve the same narrow save and read guarantees.
+A new variant that uses an existing progress model adds a composition registration and, if needed, existing-path level registrations. It does not require edits to the controller, use cases, model merge, repository or schema. A database replacement must preserve the same narrow save and read guarantees.
 
 ## Alternatives considered
 
