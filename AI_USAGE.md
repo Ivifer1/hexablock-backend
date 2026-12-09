@@ -97,3 +97,10 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - **Request & scope:** Address external audit findings for `levels`, `progress`, and `auth` use-case uniformity, `oxlint` `unbound-method` warnings, and test naming/AAA comments while keeping Leaderboard, Scores, Diagrams, and Hexa Sort seeds untouched.
 - **What AI produced:** Made all `levels` (`CreateLevelUseCase`, `DeleteLevelUseCase`, `GetLevelUseCase`, `ListLevelsUseCase`, `ReplaceLevelUseCase`) and `progress` (`ListPlayerProgressUseCase`, `GetGameProgressUseCase` with `GetGameProgressInput`, `SyncPlayerProgressUseCase`) use cases implement `IUseCase<TInput, TOutput>` consistently alongside `auth`; updated `ProgressController.get` for `GetGameProgressInput`; resolved all 3 `unbound-method` warnings in `mongo-progress.repository.ts` and `bootstrap-first-admin.e2e-spec.ts`; aligned `_when_` test names and AAA comments in `scrypt-password-hasher.spec.ts`, `seed-fit-levels.spec.ts`, and `progress-json-numbers.spec.ts`.
 - **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 186 files), and `npm test` (`24/24` files, `266/266` tests passing, including `layer-boundaries.spec.ts`).
+
+
+## Mongoose security patch (2026-12-09)
+
+- Request: scoped Mongoose update, then explicitly authorized publication and merge after green CI.
+- Tool: Codex. Changed only the Mongoose manifest lower bound and locked package to 9.12.2.
+- Rationale and verification: [change record](docs/ai/change-records/fix__mongoose-security-patch.md).
