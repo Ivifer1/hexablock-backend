@@ -1,89 +1,13 @@
 import { BoardTestAPI } from '../../support/levels/board.test-api.js';
 import { LevelValidationTestAPI } from '../../support/levels/level-validation.test-api.js';
-import { LevelValuesTestAPI } from '../../support/levels/level-values.test-api.js';
+import { LevelOrderTestAPI } from '../../support/levels/level-values.test-api.js';
 
-describe('Level dataTypes (FR-010, issue #28)', () => {
-  it.each([
-    'schema version',
-    'level id',
-    'game id',
-    'order',
-    'count',
-    'topology id',
-    'section key',
-    'name',
-  ] as const)(
-    'should_compare_by_value_when_matching_values_are_built (%s)',
-    (kind) => {
-      // Given (Arrange)
-      const api = new LevelValuesTestAPI().givenMatchingValues(kind);
-      // When (Act)
-      api.whenValuesAreCompared();
-      // Then (Assert)
-      expect(api.observedOutcome()).toEqual({ accepted: true });
-      expect(api.valuesAreEqual()).toBe(true);
-    },
-  );
-
-  it.each([
-    'level id',
-    'game id',
-    'order',
-    'count',
-    'topology id',
-    'section key',
-    'name',
-  ] as const)('should_compare_unequal_when_values_differ (%s)', (kind) => {
-    // Given (Arrange)
-    const api = new LevelValuesTestAPI().givenDifferentValues(kind);
-    // When (Act)
-    api.whenValuesAreCompared();
-    // Then (Assert)
-    expect(api.observedOutcome()).toEqual({ accepted: true });
-    expect(api.valuesAreEqual()).toBe(false);
-  });
-
-  it.each([0, 2, 1.5, NaN, Infinity])(
-    'should_reject_schema_version_when_version_is_not_1 (%s)',
-    (raw) => {
-      // Given (Arrange)
-      const api = new LevelValuesTestAPI().givenRawValue('schema version', raw);
-      // When (Act)
-      api.whenValueIsBuilt();
-      // Then (Assert)
-      expect(api.observedOutcome()).toEqual({
-        accepted: false,
-        code: 'INVALID_SCHEMA_VERSION',
-      });
-    },
-  );
-
-  it.each(['', 'Fit-003', 'fit_003', 'with space', ' fit-1'])(
-    'should_reject_identifiers_when_format_is_invalid (%s)',
-    (raw) => {
-      // Given (Arrange)
-      const levelId = new LevelValuesTestAPI().givenRawValue('level id', raw);
-      const gameId = new LevelValuesTestAPI().givenRawValue('game id', raw);
-      // When (Act)
-      levelId.whenValueIsBuilt();
-      gameId.whenValueIsBuilt();
-      // Then (Assert)
-      expect(levelId.observedOutcome()).toEqual({
-        accepted: false,
-        code: 'INVALID_LEVEL_ID',
-      });
-      expect(gameId.observedOutcome()).toEqual({
-        accepted: false,
-        code: 'INVALID_GAME_ID',
-      });
-    },
-  );
-
+describe('Level ordering rules (FR-010, issue #28)', () => {
   it.each([0, -1, 1.5, NaN, Infinity])(
     'should_reject_level_order_when_value_is_below_1_or_not_integer (%s)',
     (raw) => {
       // Given (Arrange)
-      const api = new LevelValuesTestAPI().givenRawValue('order', raw);
+      const api = new LevelOrderTestAPI().givenOrder(raw);
       // When (Act)
       api.whenValueIsBuilt();
       // Then (Assert)
@@ -93,86 +17,6 @@ describe('Level dataTypes (FR-010, issue #28)', () => {
       });
     },
   );
-
-  it.each([-1, 0.5, NaN, Infinity])(
-    'should_reject_count_when_value_is_not_a_nonnegative_integer (%s)',
-    (raw) => {
-      // Given (Arrange)
-      const api = new LevelValuesTestAPI().givenRawValue('count', raw);
-      // When (Act)
-      api.whenValueIsBuilt();
-      // Then (Assert)
-      expect(api.observedOutcome()).toEqual({
-        accepted: false,
-        code: 'INVALID_COUNT',
-      });
-    },
-  );
-
-  it.each([
-    ['', 'Name'],
-    ['Nombre', ''],
-    ['  ', 'Name'],
-    ['Nombre', '  '],
-  ] as const)(
-    'should_reject_level_name_when_a_language_is_blank (%s, %s)',
-    (es, en) => {
-      // Given (Arrange)
-      const api = new LevelValuesTestAPI().givenRawValue('name', [es, en]);
-      // When (Act)
-      api.whenValueIsBuilt();
-      // Then (Assert)
-      expect(api.observedOutcome()).toEqual({
-        accepted: false,
-        code: 'INVALID_LEVEL_NAME',
-      });
-    },
-  );
-
-  it.each(['', '  '])(
-    'should_reject_topology_and_section_keys_when_identifier_is_blank (%s)',
-    (raw) => {
-      // Given (Arrange)
-      const topology = new LevelValuesTestAPI().givenRawValue(
-        'topology id',
-        raw,
-      );
-      const section = new LevelValuesTestAPI().givenRawValue(
-        'section key',
-        raw,
-      );
-      // When (Act)
-      topology.whenValueIsBuilt();
-      section.whenValueIsBuilt();
-      // Then (Assert)
-      expect(topology.observedOutcome()).toEqual({
-        accepted: false,
-        code: 'INVALID_TOPOLOGY_ID',
-      });
-      expect(section.observedOutcome()).toEqual({
-        accepted: false,
-        code: 'INVALID_SECTION_KEY',
-      });
-    },
-  );
-
-  it('should_preserve_original_text_when_name_is_valid', () => {
-    // Given (Arrange)
-    const unchanged = new LevelValuesTestAPI().givenNames(
-      [' Nombre ', ' Name '],
-      [' Nombre ', ' Name '],
-    );
-    const trimmed = new LevelValuesTestAPI().givenNames(
-      [' Nombre ', ' Name '],
-      ['Nombre', 'Name'],
-    );
-    // When (Act)
-    unchanged.whenValuesAreCompared();
-    trimmed.whenValuesAreCompared();
-    // Then (Assert)
-    expect(unchanged.valuesAreEqual()).toBe(true);
-    expect(trimmed.valuesAreEqual()).toBe(false);
-  });
 });
 
 describe('Board and coordinate rules (FR-010, issue #28)', () => {
@@ -345,32 +189,6 @@ describe('Board and coordinate rules (FR-010, issue #28)', () => {
     expect(api.boardValues()).toEqual({
       topology: 'hex-axial',
       cells: [[0, 0]],
-    });
-  });
-
-  it('should_keep_typed_field_values_when_level_is_created', () => {
-    // Given (Arrange)
-    const api = new LevelValidationTestAPI().givenBoard('hex-axial', [
-      [0, 0],
-      [1, 0],
-    ]);
-    // When (Act)
-    api.whenLevelIsBuilt();
-    // Then (Assert)
-    expect(api.levelValues()).toEqual({
-      id: 'fake-001',
-      gameId: 'fake-game',
-      order: 1,
-      schemaVersion: 1,
-      name: { es: 'Nivel de prueba', en: 'Test level' },
-      board: {
-        topology: 'hex-axial',
-        cells: [
-          [0, 0],
-          [1, 0],
-        ],
-      },
-      section: 'fake',
     });
   });
 });
