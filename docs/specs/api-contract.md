@@ -56,7 +56,7 @@ Validation errors (`400`) add `details`, one entry per invalid field:
 | `GET` | `/progress/{gameId}` | 🔒 | Progress in one variant |
 | `PUT` | `/progress/{gameId}` | 🔒 | Sync progress in one variant |
 | `POST` | `/scores` | 🔒 | Submit a score |
-| `GET` | `/leaderboard/{gameId}` | | Leaderboard of a variant or a level |
+| `GET` | `/leaderboard/{gameId}` | 🔒 | Leaderboard of a variant or a level |
 | `GET` | `/levels` | | Levels of a variant |
 | `GET` | `/levels/{id}` | | One level |
 | `POST` | `/levels` | 🔑 | Create a level |
