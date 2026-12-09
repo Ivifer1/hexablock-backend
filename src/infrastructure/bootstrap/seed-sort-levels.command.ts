@@ -4,16 +4,7 @@ import {
   LevelSchema,
   type LevelDocument,
 } from '../../adapters/persistence/mongo/level.schema.js';
-import {
-  PERSONAL_BEST_MODEL,
-  PersonalBestSchema,
-  type PersonalBestDocument,
-} from '../../adapters/persistence/mongo/personal-best.schema.js';
-import {
-  PROGRESS_MODEL,
-  ProgressSchema,
-  type ProgressDocument,
-} from '../../adapters/persistence/mongo/progress.schema.js';
+import { MongoLevelWriteReadiness } from '../../adapters/persistence/mongo/mongo-level-write-readiness.js';
 import type { ILevelRepository } from '../../application/ports/level-repository.js';
 import type { LevelValidator } from '../../domain/level/level-validator.js';
 import type { Level } from '../../domain/level/level.js';
@@ -33,6 +24,8 @@ export interface SeedLevelsSummary {
 export interface SeedLevelsOptions {
   readonly replaceExisting?: boolean;
 }
+
+class SeedLevelFailure extends Error {}
 
 export interface SeedIo {
   out(line: string): void;
@@ -55,7 +48,12 @@ export async function seedLevelsIdempotently(
     const existing = await repository.findById(level.id);
     if (existing.isPresent()) {
       if (replaceExisting) {
-        await repository.replace(level);
+        const replaced = await repository.replace(level);
+        if (!replaced) {
+          throw new SeedLevelFailure(
+            `No replacement was confirmed for level '${level.id.toString()}'.`,
+          );
+        }
         updated += 1;
       } else {
         skipped += 1;
@@ -68,17 +66,32 @@ export async function seedLevelsIdempotently(
     } catch (error) {
       if (
         error instanceof DomainError &&
-        (error.code === ErrorCode.LevelIdTaken ||
-          error.code === ErrorCode.LevelOrderTaken)
+        error.code === ErrorCode.LevelOrderTaken
       ) {
-        skipped += 1;
-        continue;
+        throw new SeedLevelFailure(
+          `Cannot create level '${level.id.toString()}': order ${level.order.toNumber()} is occupied by another level.`,
+        );
+      }
+      if (
+        error instanceof DomainError &&
+        error.code === ErrorCode.LevelIdTaken
+      ) {
+        const confirmed = await repository.findById(level.id);
+        if (confirmed.isPresent()) {
+          skipped += 1;
+          continue;
+        }
+        throw new SeedLevelFailure(
+          `Duplicate ID '${level.id.toString()}' was reported, but no existing level could be confirmed.`,
+        );
       }
       throw error;
     }
   }
 
-  return replaceExisting ? { inserted, updated, skipped } : { inserted, skipped };
+  return replaceExisting
+    ? { inserted, updated, skipped }
+    : { inserted, skipped };
 }
 
 export async function runSeedSortLevels(
@@ -94,22 +107,23 @@ export async function runSeedSortLevels(
     return 2;
   }
 
-  const connection = await mongoose.createConnection(uri).asPromise();
+  const connection = mongoose.createConnection(uri, {
+    autoIndex: false,
+    autoCreate: false,
+  });
   try {
-    const levelModel = connection.model<LevelDocument>(LEVEL_MODEL, LevelSchema);
-    const progressModel = connection.model<ProgressDocument>(
-      PROGRESS_MODEL,
-      ProgressSchema,
+    await connection.asPromise();
+    const levelModel = connection.model<LevelDocument>(
+      LEVEL_MODEL,
+      LevelSchema,
     );
-    const personalBestModel = connection.model<PersonalBestDocument>(
-      PERSONAL_BEST_MODEL,
-      PersonalBestSchema,
-    );
-    await Promise.all([
-      levelModel.syncIndexes(),
-      progressModel.syncIndexes(),
-      personalBestModel.syncIndexes(),
-    ]);
+    try {
+      await new MongoLevelWriteReadiness(levelModel).assertReady();
+    } catch {
+      throw new SeedLevelFailure(
+        'Cannot confirm the required unique level order index. Prepare it separately before running seed:sort.',
+      );
+    }
     const validator = createLevelValidator();
     const repository = createLevelRepository(levelModel, validator);
     const replaceExisting =
@@ -126,6 +140,15 @@ export async function runSeedSortLevels(
       `Seeded Hexa Sort levels: ${summary.inserted} inserted${updatedPart}, ${summary.skipped} skipped.`,
     );
     return 0;
+  } catch (error) {
+    const detail =
+      error instanceof SeedLevelFailure
+        ? error.message
+        : 'Database or validation operation failed.';
+    io.err(
+      `Hexa Sort seed stopped: ${detail} Earlier writes may remain; no complete seed was confirmed.`,
+    );
+    return 1;
   } finally {
     await connection.close();
   }
