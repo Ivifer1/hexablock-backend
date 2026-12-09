@@ -1,7 +1,7 @@
 # HexaBlock Suite — Backend
 
 [![CI](https://github.com/Ivifer1/hexablock-backend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivifer1/hexablock-backend/actions/workflows/ci.yml)
-[![Tests: Vitest unit, integration and E2E](https://img.shields.io/badge/tests-Vitest%20unit%20%7C%20integration%20%7C%20E2E-blue)](#tests)
+[![Tests: business and application rules](https://img.shields.io/badge/tests-business%20%26%20application%20rules-blue)](#tests)
 [![License: team approval pending](https://img.shields.io/badge/license-team%20approval%20pending-lightgrey)](#license)
 
 REST API for HexaBlock Suite: JWT authentication, progress sync per user and `gameId`, leaderboards and level management.
@@ -26,7 +26,7 @@ src/infrastructure  →  src/adapters  →  src/application  →  src/domain
 | `src/adapters` | Interface Adapters | HTTP controllers, DTOs, mappers, port implementations |
 | `src/infrastructure` | Frameworks | NestJS bootstrap, modules (composition root), database, configuration |
 
-The dependency rule is enforced by oxlint (`no-restricted-imports` overrides in `.oxlintrc.json`): an inner layer that imports an outer layer, or `domain` / `application` importing NestJS, Express, Mongoose or the MongoDB driver, fails `npm run lint` and CI. `test/architecture/layer-boundaries.spec.ts` pins that configuration.
+The dependency rule is enforced by oxlint (`no-restricted-imports` overrides in `.oxlintrc.json`): an inner layer that imports an outer layer, or `domain` / `application` importing NestJS, Express, Mongoose or the MongoDB driver, fails `npm run lint` and CI. A dedicated architecture suite checks the configured import restrictions with allowed and forbidden examples.
 
 Persistence: MongoDB with Mongoose, only in `adapters` and `infrastructure` (see [ADR-0001](docs/adr/0001-mongodb-with-mongoose.md)).
 
@@ -234,24 +234,32 @@ Provision the score indexes outside request handling:
 
 Game-wide records store `levelId: null`. The unique score index must be completed, visible, non-sparse and non-partial; MongoDB must accept its exact hint before a write proceeds.
 The schema disables automatic collection and index creation. Ranking reads do not create, repair or verify the ordered index.
-Hinted disposable-database explain checks show that index can supply the order; they do not prove the unhinted planner always selects it.
+Historical hinted disposable-database explain checks showed that index could supply the order; they did not prove the unhinted planner always selects it. Those checks are not retained in the current suite.
 
 Administrative level writes separately require the unique `{ gameId: 1, order: 1 }` index with simple collation.
 This quick start does not provision production indexes or run the administrator command against a real database.
 
 ## Tests
 
-```bash
-npm test            # unit and architecture tests (Vitest)
-npm run test:e2e    # end-to-end tests against the HTTP API and an in-memory MongoDB
+The retained suite covers domain and application rules through Object Mother -> Test API -> clean Given/When/Then stories.
+See [the testing guide](test/support/README.md) for its subject boundaries and coverage limits.
+
+~~~bash
+npm test            # domain and application business-rule tests (Vitest)
+npm run test:architecture
+npm run test:integration
+npm run test:seed
+npm run test:seed:fit
 npm run lint        # oxlint, including the layer dependency rule
 npm run typecheck
 npm run build
-```
+~~~
 
-E2E tests start one `mongodb-memory-server` instance for the whole run (it downloads a MongoDB binary the first time), so no database needs to be installed to run them.
+Business-unit stories remain free of database and network I/O. Separate runners cover dependency-boundary checks, selected real MongoDB/HTTP integration scenarios (including all seven authentication-admission regressions), and the Fit and Sort seed commands. Disposable-Mongo runners may download MongoDB on their first run.
+CI runs commit-message checks, lint, typecheck, business units, architecture, integration, both dedicated seed suites and build.
 
-Tests follow the AAA pattern and are named `should_[expected_result]_when_[condition]`. CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit, e2e and build on every pull request.
+This is selected regression coverage, not exhaustive endpoint, authentication, concurrency or infrastructure-failure coverage. The former broad E2E runner remains removed.
+All production behavior and API contracts remain unchanged.
 
 ## Seed the default Hexa Fit levels
 

@@ -27,5 +27,5 @@ Translate between external representations and the application/domain, and imple
 
 ## Verification
 
-Adapter tests live in [`test/adapters`](../../test/adapters); HTTP boundary tests also live at the root of `test/`.
-Use disposable MongoDB for persistence/integration verification, not a live database. Test commands are in the [root README](../../README.md#tests).
+Business tests cover domain and application rules. A separate integration runner exercises selected real MongoDB/HTTP boundaries and seven authentication-admission regressions.
+Port doubles do not certify these adapter implementations. See the [root README](../../README.md#tests).

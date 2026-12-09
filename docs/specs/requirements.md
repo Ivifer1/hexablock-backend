@@ -26,6 +26,13 @@ The client repo has its own catalog; cross-repo references use `client:FR-###`.
 | NFR-003 | Security follows OWASP basics: hashed passwords, validated JWT, no secrets in code, no leaked internals. | 10 |
 | NFR-004 | Unit, integration (in-memory database) and e2e tests run in CI on every pull request. | 3.6 |
 
+### Current testing scope (2026-11-30)
+
+Following the maintainer-reported classroom instruction, retained tests cover domain/business and application rules through Object Mother -> Test API -> clean stories.
+Technical, authentication, HTTP, integration and E2E tests were explicitly removed. CI retains lint, typecheck, the selected unit suite and build.
+NFR-004 above preserves the original extracted brief requirement; this narrower suite does not claim its original integration/E2E coverage.
+This scope note does not approve specifications or rewrite historical verification evidence.
+
 ## Constraints
 | ID | Constraint | Brief § |
 | --- | --- | --- |

@@ -25,5 +25,6 @@ jobs:
       - run: npm test
       - run: npm run test:seed:fit
       - run: npm run test:seed
-      - run: npm run test:e2e
+      - run: npm run test:architecture
+      - run: npm run test:integration
       - run: npm run build
