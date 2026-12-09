@@ -165,7 +165,10 @@ export class PlayerProgressTestAPI {
       this.result = await new GetGameProgressUseCase(
         this.repository,
         this.catalog,
-      ).execute(UserId.of('player-1'), GameId.of(this.requestedGame));
+      ).execute({
+        userId: UserId.of('player-1'),
+        gameId: GameId.of(this.requestedGame),
+      });
     });
   }
 

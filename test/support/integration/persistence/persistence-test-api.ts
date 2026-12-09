@@ -275,7 +275,7 @@ export class PersistenceTestAPI {
     const result = await new GetGameProgressUseCase(
       this.progress!,
       this.catalog!,
-    ).execute(UserId.of(userId), GameId.of(gameId));
+    ).execute({ userId: UserId.of(userId), gameId: GameId.of(gameId) });
     this.progressResultValue = this.progressSnapshot(result);
   }
 

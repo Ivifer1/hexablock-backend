@@ -9,8 +9,11 @@ import {
   toProgressView,
   type ProgressView,
 } from '../progress/progress-view.js';
+import type { IUseCase } from '../use-case.js';
 
-export class SyncPlayerProgressUseCase {
+export class SyncPlayerProgressUseCase
+  implements IUseCase<ProgressInput, ProgressView>
+{
   constructor(
     private readonly progress: IProgressRepository,
     private readonly catalog: IGameProgressCatalog,

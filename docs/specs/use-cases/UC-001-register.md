@@ -35,6 +35,9 @@ Documentation reconciliation: this specification remains `Draft`; implementation
 - **E1 (at step 4) Another registration with the same username is stored first:** System responds `409` with the
   message `Username already taken`; only the first user remains stored.
 
+- **Admission rejected:** The shared authentication admission limit returns `429` with
+  `Retry-After` in positive whole seconds; no use case starts and no account or token is created.
+
 ## Postconditions
 - Success: exactly one user with that username exists, with role `player`, and the response token identifies them.
 - Failure: the stored users are unchanged.

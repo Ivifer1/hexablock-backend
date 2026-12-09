@@ -26,7 +26,7 @@ src/infrastructure  →  src/adapters  →  src/application  →  src/domain
 | `src/adapters` | Interface Adapters | HTTP controllers, DTOs, mappers, port implementations |
 | `src/infrastructure` | Frameworks | NestJS bootstrap, modules (composition root), database, configuration |
 
-The dependency rule is enforced by oxlint (`no-restricted-imports` overrides in `.oxlintrc.json`): an inner layer that imports an outer layer, or `domain` / `application` importing NestJS, Express, Mongoose or the MongoDB driver, fails `npm run lint` and CI. The dedicated architecture-test suite is not retained in the current evaluation scope.
+The dependency rule is enforced by oxlint (`no-restricted-imports` overrides in `.oxlintrc.json`): an inner layer that imports an outer layer, or `domain` / `application` importing NestJS, Express, Mongoose or the MongoDB driver, fails `npm run lint` and CI. A dedicated architecture suite checks the configured import restrictions with allowed and forbidden examples.
 
 Persistence: MongoDB with Mongoose, only in `adapters` and `infrastructure` (see [ADR-0001](docs/adr/0001-mongodb-with-mongoose.md)).
 
@@ -122,6 +122,14 @@ Do not put actual credentials in shared examples, screenshots or copied terminal
 
 Business routes live under `/api/v1`; the health check is `GET /health`. See the [full API contract](docs/specs/api-contract.md).
 
+### Hosted API
+
+The shared backend is available at `https://hexablock-backend.onrender.com`.
+Use [`GET /health`](https://hexablock-backend.onrender.com/health) for its public health check;
+business endpoints use `https://hexablock-backend.onrender.com/api/v1` and the authentication
+rules below. This is the REST API, not a hosted mobile-client page. Database credentials and
+JWT signing secrets remain deployment environment settings, never repository content.
+
 ### Implemented routes
 
 Paths below are relative to `/api/v1`, except `/health`.
@@ -135,6 +143,26 @@ Paths below are relative to `/api/v1`, except `/health`.
 
 Administrative level writes check the role currently stored for the user, not a potentially stale role claim in the token.
 Public registration never grants administrator privileges.
+
+
+### Authentication admission
+
+Login and registration share one in-memory limiter per application instance:
+- At most **5 admitted attempts per validated username and route** in any rolling 60 seconds.
+- At most **30 admitted attempts globally** across both routes in any rolling 60 seconds.
+- At most **2 authentication operations in flight**, until actual work settles even on failure.
+
+Successes and failures count equally. Rejected attempts never extend a window or start a use case.
+Malformed credentials retain `400` and do not start hashing or consume quota. Admission rejection
+returns the standard `429 Too Many Requests` envelope with `Retry-After` in positive whole seconds:
+remaining blocking window time, or a 1-second hint when only concurrency is full. This is not a
+completion promise. Browsers can read the header through CORS; other routes and preflight are unchanged.
+
+Keys use the validated lowercase username, never forwarded IP headers; proxy trust is unchanged.
+The global window also bounds active username buckets to at most 30. Counters reset on restart and
+are not shared across instances. An attacker can exhaust the global quota for everyone; this
+availability tradeoff bounds work on the current instance without a distributed store. Scaling to
+multiple instances requires shared admission control. No new dependency or credential policy is added.
 
 ### API documentation
 
@@ -218,18 +246,61 @@ See [the testing guide](test/support/README.md) for its subject boundaries and c
 
 ~~~bash
 npm test            # domain and application business-rule tests (Vitest)
+npm run test:architecture
+npm run test:integration
+npm run test:seed
+npm run test:seed:fit
 npm run lint        # oxlint, including the layer dependency rule
 npm run typecheck
 npm run build
 ~~~
 
-No HTTP, authentication, adapter, configuration, architecture-test, integration or E2E suites are retained.
-The obsolete E2E script and runner were removed; tests do not start or download MongoDB.
-CI keeps commit-message checks, lint, typecheck, the business-rule suite and build.
+Business-unit stories remain free of database and network I/O. Separate runners cover dependency-boundary checks, selected real MongoDB/HTTP integration scenarios (including all seven authentication-admission regressions), and the Fit and Sort seed commands. Disposable-Mongo runners may download MongoDB on their first run.
+CI runs commit-message checks, lint, typecheck, business units, architecture, integration, both dedicated seed suites and build.
 
-This is the explicitly selected classroom evaluation scope, not a claim of full backend regression coverage.
-Real MongoDB retention, indexes, concurrency, filtering and HTTP/security behavior are not tested by this suite.
+This is selected regression coverage, not exhaustive endpoint, authentication, concurrency or infrastructure-failure coverage. The former broad E2E runner remains removed.
 All production behavior and API contracts remain unchanged.
+
+## Seed the default Hexa Fit levels
+
+Run `npm run build`, then `npm run seed:fit` with `MONGODB_URI` set in the process
+environment. Existing IDs are preserved by default. Set `SEED_REPLACE=true` only
+when replacement of existing level content is intended.
+
+The seed checks the existing full, non-partial, non-sparse unique `{ gameId: 1, order: 1 }`
+index on `levels` before writing. It does not create, remove or reconcile indexes,
+and does not manage progress or personal-best collections. Index preparation must
+be reviewed separately; do not add the content seed to application startup.
+
+Exit codes: `0` means complete success, `1` means failure, and `2` means missing
+configuration. An occupied order or unconfirmed replacement is a failure, not an
+idempotent skip. Earlier writes can remain after failure; inspect the diagnostic
+before retrying. The command does not provide an all-or-nothing transaction.
+
+Run `npm run test:seed:fit` for the focused Mother -> Test API -> clean-story checks
+and disposable-Mongo command checks. CI runs this suite explicitly, independently
+of business-unit/integration discovery and of the separate Sort seed runner.
+
+## Seed the default Hexa Sort levels
+
+Run `npm run build`, then `npm run seed:sort`. The command uses `MONGODB_URI` and
+preserves existing level IDs by default. Use `npm run seed:sort -- --replace`
+(or `SEED_REPLACE=true`) only when replacement of existing level content is intended.
+
+An operator must prepare the full, non-partial, non-sparse unique `{ gameId: 1, order: 1 }`
+index on `levels` separately. The seed checks that prerequisite before writing; it never
+creates, drops or reconciles indexes and does not manage progress or personal-best indexes.
+Review index preparation separately before running against a shared database.
+
+Exit codes: `0` means the seed completed, `1` means failure, and `2` means missing
+configuration. An occupied order or an unconfirmed replacement is a failure, not an
+idempotent skip. Earlier writes may remain after a failure; inspect the reported conflict
+before retrying. Default retries preserve already existing IDs.
+
+Run `npm run test:seed` for the dedicated Mother -> Test API -> clean-story seed checks
+and disposable-Mongo command checks. CI runs this command explicitly, independently of
+business-unit and integration discovery. It works alongside the classroom test runners;
+no network/database I/O is added to business-unit scenarios.
 
 ## AI Usage
 
@@ -238,6 +309,10 @@ See [AI_USAGE.md](AI_USAGE.md).
 ## Contributing
 
 - Branch from `main` and open a pull request; direct pushes to `main` are blocked.
+- The backend uses `main` as its integration branch and does not maintain a `dev` branch. The client
+  repository has its own workflow; this backend policy does not change it.
+- The required `checks` CI job must pass before integration. Review by another team member is
+  recommended, but GitHub does not require an approving review. Administrator bypass is disabled.
 - Integrate approved pull requests using merge commits, preserving their individual commits. Do not squash or rebase merge.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) in English:
   `type(scope): lowercase imperative summary`, for example `feat(auth): add login endpoint`.

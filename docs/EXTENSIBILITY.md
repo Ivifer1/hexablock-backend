@@ -9,7 +9,7 @@ The mobile engine, per-variant Abstract Factories and level Builder belong to th
 2. Supply one registration in the `GameCatalog` composition in [`ProgressModule`](../src/infrastructure/progress/progress.module.ts). Progress and ranking capabilities are independent: a global-score progress model is not the same concept as a game-wide ranking.
 3. Reuse `BestScoreProgressModel` or `LevelProgressModel` when the approved rules fit, or implement the narrow `IProgressModel` contract for genuinely different rules.
 4. For a level-based variant, add its typed section, validator and boundary mappings as described below.
-5. Prove domain/application behavior through clean stories and their Test APIs. Existing routes should not need variant-specific branches; the retained suite does not test their HTTP adapters.
+5. Prove domain/application behavior through clean stories and their Test APIs. Existing routes should not need variant-specific branches; selected HTTP adapters are exercised by the separate integration runner.
 
 Current examples are configuration, not a fixed list in the workflow: Lines/Merge use global-score progress and game-wide ranking; Fit/Sort use per-level progress and ranking, with different maximum-star configuration.
 Concrete configuration changes at the composition boundary are expected; modifying common use cases to switch on a new variant is not the extension strategy.
@@ -63,10 +63,10 @@ Changing storage formats or indexes requires an explicit operational plan. Regis
 ## Verification checklist
 
 - Derive deterministic behavior tests from the agreed use case; observe applicable RED before implementation.
-- Use deterministic in-memory port doubles for business-rule tests. No real-adapter integration/E2E runner is retained.
+- Use deterministic in-memory port doubles for business-rule tests. Use the separate integration runner for selected real-adapter MongoDB/HTTP checks.
 - Exercise the new registration and existing siblings sharing changed helpers; preserve auth and error behavior.
 - Update contract documentation and examples alongside the behavior. Do not mark a proposal approved or a feature deployed merely because tests pass.
-- Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` for implementation changes. Read back and structurally validate passive documentation changes.
+- Run `npm test`, `npm run test:architecture`, `npm run test:integration`, both dedicated seed suites, `npm run typecheck`, `npm run lint` and `npm run build` for implementation changes. Read back and structurally validate passive documentation changes.
 
 Unit doubles do not verify MongoDB indexes/concurrency, HTTP, authentication or runtime wiring; these remain outside the selected evaluation scope.
 

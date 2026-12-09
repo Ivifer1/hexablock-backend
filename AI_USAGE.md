@@ -6,7 +6,8 @@ This record describes assistance used for the backend and the human decisions an
 
 - Codex: assisted with specifications, design proposals, implementation, documentation and tests. Earlier entries explicitly identify Codex where recorded; no model is inferred for sessions without that information.
 - GPT-6.1 Sol: used through Codex for the independent Swagger probes recorded below and for the #57 mapping, test-design and verification handoffs.
-- Human review: Ivifer1 approved the use cases, design decisions and changes described below. Automated checks and independent review do not replace that responsibility.
+- Antigravity (Google / Gemini 4 Neon): assisted with backend–client integration alignment (configurable CORS, idempotent Hexa Sort level seed, and MongoDB index provisioning on `feat/cors-and-sort-levels-seed`).
+- Human review: Ivifer1 and Leonardo Ibarra approved the use cases, design decisions and changes described below. Automated checks and independent review do not replace that responsibility.
 
 ## Task Log
 
@@ -38,6 +39,8 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 | 2026-11-26 | Backend documentation reconciliation | Update README, layer guides and stale specification references while preserving approval boundaries | Reconciled startup/auth examples, layer responsibilities, verification dashboard, requirements, entity glossary and implemented extension points; recorded ADR/spec approval distinctions | Ivifer1 requested these documentation changes and decided to keep additional custom AOP in the client. Source was inspected; structural/link checks were used instead of claiming new runtime verification. Historical change records and formal Draft/Proposed statuses were preserved. |
 | 2026-11-30 | Classroom business-rule tests | Adapt business tests to Object Mother -> Test API -> clean stories; defer integration | Subject-focused Mothers and Test APIs for levels, progress, scores, ranking and level operations; observable rule scenarios and isolated verification | Production, integration/E2E, runners and dependencies unchanged; persistence-only score-retention coverage explicitly deferred |
 | 2026-11-30 | Business-only test scope | Keep only adapted business/application rules and remove technical, integration and E2E tests | Removed 34 non-selected suites and obsolete setup/runner references; retained clean domain/application stories and documented coverage losses | Explicitly authorized removal; production and dependencies unchanged; local checks and CI-selection verification recorded separately |
+| 2026-12-03 | Configurable CORS and idempotent Hexa Sort seed (`feat/cors-and-sort-levels-seed`, Antigravity / Gemini 4 Neon) | Align backend with mobile/web client by enabling configurable CORS, seeding 10 Hexa Sort levels conforming to `level-format.md`, and provisioning required MongoDB indexes | Added `CORS_ORIGIN`-configurable `app.enableCors` in `configure-app.ts`, added `default-sort-levels.ts` (`sort-001`..`sort-010`), `seed-sort-levels.command.ts` (`npm run seed:sort` loading `.env` and running `syncIndexes()` on `levels`, `progress`, and `personal_bests`), and unit tests in `seed-sort-levels.spec.ts` | Leonardo approved `feat__cors-and-sort-levels-seed.md` (`Status: APPROVED`). Live phone testing caught `MongoServerError: ns does not exist: hexablock.progress` because `ProgressSchema` and `PersonalBestSchema` intentionally disable `autoCreate`/`autoIndex`; fixed by provisioning their indexes inside `seed-sort-levels.command.ts`. Verified `typecheck`, `oxlint`, 24/24 test suites (264 tests), `nest build`, and live client sync. |
+| 2026-12-05 | Progressive difficulty & carved board holes in Hexa Sort seeds (`feat/cors-and-sort-levels-seed`, Antigravity / Gemini 4 Neon) | Synchronize the 10 seeded Hexa Sort levels with the client's progressive difficulty (carved holes, stack goals, color count, and stack height bounds) and support replacing existing seeded documents | Updated `default-sort-levels.ts` so `sort-001`..`sort-010` carve progressive holes from the radius-2 hex grid (19 down to 14 cells) and match client goals/colors/heights; added opt-in `--replace` / `SEED_REPLACE=true` support in `seed-sort-levels.command.ts` and `seed-sort-levels.ts` while keeping default seeding idempotent; added regression tests in `seed-sort-levels.spec.ts` | Leonardo caught that client-side difficulty holes disappeared when connected to the deployed backend because backend seeds still served uncarved 19-cell boards, and requested updating the backend seeds to remain the single source of truth. Verified with Vitest (`seed-sort-levels.spec.ts`), `oxlint`, `typecheck`, and `nest build`. |
 
 ## Testing harness policy update (2026-11-28)
 
@@ -46,11 +49,88 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Scope: instruction files only; existing tests, production, runner configuration and dependencies are unchanged.
 - Validation: structural readback and template/copy consistency checks; human review and publication remain pending.
 
+## Fit seed safety follow-up
+
+- Human request: apply the same confirmed seed-safety protections used for Sort,
+  without merging, deploying or loading shared data.
+- Production changes remain in the Fit bootstrap command and reuse the existing
+  repository and level-write readiness check. Level data and domain/application
+  production rules are unchanged.
+- Disable implicit index management, reject occupied orders and unconfirmed writes,
+  and confirm concurrent duplicate IDs before treating them as existing levels.
+- Preserve the original four scenarios through focused Mother/Test API stories;
+  use a separate Fit seed runner so future Sort/classroom integration keeps them selected.
+- Observed RED before the production fix: 12 failed and 8 passed targeted assertions.
+  Verification outcomes are reported separately, not inferred from test presence.
+
+## Sort seed safety follow-up
+
+- Human request: apply the confirmed PR #92 review corrections without publishing or merging.
+- Changes: remove implicit index administration; require the existing level-order index;
+  reject occupied orders and unconfirmed replacements; confirm concurrent duplicate IDs.
+- Tests: move the four original seed scenarios into focused Mother/Test API stories;
+  add regression cases and a dedicated runner with disposable MongoDB checks in CI.
+- Evidence: the original command failed six targeted assertions before the production fix;
+  runtime verification results are reported separately rather than inferred from test presence.
+- The original PR's index provisioning is historical behaviour; this follow-up deliberately
+  removes it from the content seed and requires separately reviewed index preparation.
+
 ## Critical Evaluation
 
 - No measured percentage of generated code is available; this record does not estimate one.
 - Human decisions determined the contracts, variant capabilities, acceptance criteria and scope. Generated implementations were checked with automated tests, isolated regression probes and the reviews recorded above.
-- Concrete issues found during verification included sparse or unsafe coordinates, JSON numeric rounding, and a Mongo index that could be listed before it accepted a query hint. Regression cases were used to verify the corresponding corrections.
+- Concrete issues found during verification included sparse or unsafe coordinates, JSON numeric rounding, a Mongo index that could be listed before it accepted a query hint, and missing `progress`/`personal_bests` collections/indexes on fresh databases (caught during live phone integration and resolved in `npm run seed:sort`). Regression cases were used to verify the corresponding corrections.
 - Independent runtime setup was unavailable for the #56 HTTP verifier; local project checks passed, and the native review was approved. That unavailable check is not represented as an independent runtime pass.
 - Review approval is not exhaustive proof. Remaining coverage limits include unhinted leaderboard query-plan selection and a mixed valid/invalid HTTP failure fixture. These were documented as follow-ups, not as verified behavior.
 - This record itself required correction: unsupported percentage estimates, temporary review/diagram states and a hidden #57 comment were replaced by visible, evidence-based entries.
+
+## Hexa Fit levels seed (2026-12-08)
+
+- **Branch:** `feat/hexa-fit-levels-seed` (change record: `docs/ai/change-records/feat__hexa-fit-levels-seed.md`).
+- **Tool & model:** Antigravity (Gemini 4 Neon).
+- **Request & human approval:** Add idempotent seed for the 15 progressive Hexa Fit levels (`fit-001`..`fit-015`) aligned with `hexablock-client` while keeping domain, application, and adapters untouched (OCP). Human approved the `PROPOSED` change record before implementation.
+- **What AI produced:** `default-fit-levels.ts`, `seed-fit-levels.command.ts`, `seed-fit-levels.ts`, `npm run seed:fit` script, and isolated unit tests in `test/infrastructure/seed-fit-levels.spec.ts`.
+- **Validation:** `npm run typecheck` (0 errors), `npm run lint` (0 errors), and `npm test` (24/24 files, 266/266 tests passing, including `HexaFitSectionValidator` verification of all 15 levels and `layer-boundaries.spec.ts`). No live database was modified.
+
+## Audit remediation: uniform `IUseCase`, oxlint warnings & test hygiene (2026-12-08)
+
+- **Branch:** `feat/hexa-fit-levels-seed`.
+- **Tool & model:** Antigravity (Gemini 4 Neon).
+- **Request & scope:** Address external audit findings for `levels`, `progress`, and `auth` use-case uniformity, `oxlint` `unbound-method` warnings, and test naming/AAA comments while keeping Leaderboard, Scores, Diagrams, and Hexa Sort seeds untouched.
+- **What AI produced:** Made all `levels` (`CreateLevelUseCase`, `DeleteLevelUseCase`, `GetLevelUseCase`, `ListLevelsUseCase`, `ReplaceLevelUseCase`) and `progress` (`ListPlayerProgressUseCase`, `GetGameProgressUseCase` with `GetGameProgressInput`, `SyncPlayerProgressUseCase`) use cases implement `IUseCase<TInput, TOutput>` consistently alongside `auth`; updated `ProgressController.get` for `GetGameProgressInput`; resolved all 3 `unbound-method` warnings in `mongo-progress.repository.ts` and `bootstrap-first-admin.e2e-spec.ts`; aligned `_when_` test names and AAA comments in `scrypt-password-hasher.spec.ts`, `seed-fit-levels.spec.ts`, and `progress-json-numbers.spec.ts`.
+- **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 186 files), and `npm test` (`24/24` files, `266/266` tests passing, including `layer-boundaries.spec.ts`).
+
+
+## Mongoose security patch (2026-12-09)
+
+- Request: scoped Mongoose update, then explicitly authorized publication and merge after green CI.
+- Tool: Codex. Changed only the Mongoose manifest lower bound and locked package to 9.12.2.
+- Rationale and verification: [change record](docs/ai/change-records/fix__mongoose-security-patch.md).
+
+
+## Authentication concurrency protection (2026-12-09)
+
+- Explicit maintainer request: choose and implement suitable authentication limits, then publish safely.
+- Codex assisted with the HTTP admission wrapper and its regression; no new dependency.
+- Design and verification: [change record](docs/ai/change-records/fix__auth-concurrency-limit.md).
+
+
+## Global authentication window (2026-12-09)
+
+- Authorized follow-up: 30 admitted operations per rolling minute, shared by login and registration.
+- Codex assisted with the bounded adapter window and HTTP regressions; no new dependency.
+- Design and verification: [change record](docs/ai/change-records/fix__auth-global-window.md).
+
+
+## Username authentication windows (2026-12-09)
+
+- Authorized final admission unit: five attempts per validated username and route per rolling minute.
+- Codex assisted with bounded buckets and HTTP regressions, preserving earlier caps and main tests.
+- Design and verification: [change record](docs/ai/change-records/fix__auth-user-window.md).
+
+
+## Backend closeout documentation (2026-12-09)
+
+- Request: complete documentation using existing agreed decisions, without merging test-only work.
+- Codex reconciled hosted API, existing branch settings and the authenticated leaderboard table.
+- Evidence and checks: [change record](docs/ai/change-records/docs__backend-closeout.md).

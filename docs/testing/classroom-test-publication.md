@@ -21,6 +21,10 @@ Every review PR targets its immediate parent; the first targets this tracker bra
 
 The publication starts from current main and retains its shared testing harness. Previously verified test bytes are reused, not rewritten to meet a line budget. Cohesive oversized units use a maintainer-authorized size exception; deletions, Mothers, Test APIs and their stories are not artificially separated merely to lower counts.
 
-The final assembled test state has 149 business cases without database/network access, 21 dependency-boundary cases, and 18 real MongoDB/HTTP integration cases. CI results belong to the exact PR head, not to a prior local run. See each PR's checks before integration.
+The final assembled test state has 149 business cases without database/network access, 21 dependency-boundary cases, and 26 real MongoDB/HTTP integration cases (19 selected integration stories, including Relic, plus seven retained authentication-admission regressions). Dedicated Fit and Sort seed suites add 44 cases. CI results belong to the exact PR head, not to a prior local run. See each PR's checks before integration.
 
 Native reviews explicitly omitted for the earlier test candidates remain omitted; there is no native approval or receipt. This publication does not convert functional verification into an adversarial-review approval. Consumer/provider contract tests and exhaustive concurrency/CAS failure matrices remain out of scope.
+
+## Final reconciliation (2026-12-09)
+
+The maintainer authorized final integration of PR #83. Current production sources, Mongoose security patch, authentication admission controls and both seed runners remain unchanged. The integration runner explicitly selects the seven authentication-limit cases added after this chain was prepared; their original assertions and helper remain intact. The former broad E2E suite remains intentionally removed, so this is selected regression coverage rather than exhaustive authentication/OpenAPI coverage.

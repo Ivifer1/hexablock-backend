@@ -27,4 +27,4 @@ Entrypoints, configuration and composition roots that assemble the application w
 
 The [root README](../../README.md) documents startup variables, development commands and prerequisites for explicit operator actions.
 The [API contract](../../docs/specs/api-contract.md) describes the wired routes.
-The current evaluation suite retains no infrastructure, configuration, integration or E2E tests. Unit results do not certify module wiring, runtime startup, deployment or database provisioning.
+Separate integration and seed runners exercise selected configured HTTP/database flows with disposable MongoDB. Unit results alone do not certify module wiring; these checks do not certify deployment or production database provisioning.

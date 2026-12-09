@@ -27,5 +27,5 @@ Translate between external representations and the application/domain, and imple
 
 ## Verification
 
-The current evaluation suite covers domain and application rules only. No adapter, HTTP, security or real-persistence tests are retained.
+Business tests cover domain and application rules. A separate integration runner exercises selected real MongoDB/HTTP boundaries and seven authentication-admission regressions.
 Port doubles do not certify these adapter implementations. See the [root README](../../README.md#tests).

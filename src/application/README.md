@@ -32,4 +32,4 @@ Framework-independent use cases, their input/output models and the ports needed 
 ## Verification
 
 Use-case unit tests use port fakes in [`test/application`](../../test/application).
-Retained subject suites cover level, progress, score-scope and ranking decisions. Authentication and external-adapter tests are not retained; see the [root README](../../README.md#tests) for current coverage limits.
+Retained unit stories cover level, progress, score-scope and ranking decisions. Separate integration stories exercise selected real persistence and configured HTTP boundaries, including registration/JWT-backed flows and selected authorization failures. They do not restore exhaustive authentication or adapter coverage; see the [root README](../../README.md#tests).

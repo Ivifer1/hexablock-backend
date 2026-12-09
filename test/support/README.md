@@ -56,6 +56,8 @@ Previously removed technical/E2E suites are not restored wholesale. Dependencies
 - Progress merge runs in the real Progress.mergedWith. Prepared application-port answers do not certify real Mongo CAS, indexes or confirmed writes.
 - Competition ranks run in the real use cases. Prepared ordered candidates do not certify real database ordering or filtering.
 - PersonalBest.consider is tested as a model operation but has no production caller. Prepared answers do not certify actual MongoPersonalBestRepository.retain behavior; real retention is checked separately by integration tests.
-- No retained test proves HTTP serialization, authentication, permissions, hashing, administrator bootstrap, Swagger, adapter parsing or runtime configuration.
+- Business-unit stories alone do not prove HTTP serialization, authentication, permissions, hashing, administrator bootstrap, Swagger, adapter parsing or runtime configuration. Separate integration suites cover only their explicitly named scenarios.
 - Intrinsic rules remain: positive whole level order, board geometry/connectivity, Fit/Sort rules, score/star bounds and progress/ranking decisions. Pure representation/regex/equality and field-copy-only level checks were removed.
 - Dependencies and lockfile are unchanged. Removing unused test-only packages is a separate pending dependency decision.
+
+The integration runner also selects `test/auth-limits.e2e-spec.ts`: seven retained authentication-admission regressions use disposable MongoDB and a controlled hasher. The legacy `test/support/fakes.ts` remains only for this test helper; business stories use their subject-specific doubles.

@@ -19,6 +19,7 @@ describe('UC-009 HTTP progress synchronization', () => {
   it.each([
     ['hexa-lines', HttpIntegrationMother.scoreProgress(120)],
     ['hexa-merge', HttpIntegrationMother.scoreProgress(240)],
+    ['hexa-relic', HttpIntegrationMother.scoreProgress(360)],
     ['hexa-fit', HttpIntegrationMother.levelProgress('fit-003')],
     ['hexa-sort', HttpIntegrationMother.levelProgress('sort-001', 0, 70)],
   ])(

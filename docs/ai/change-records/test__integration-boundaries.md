@@ -30,3 +30,7 @@ Codex coordinated the authorized test design and implementation; bounded workers
 ## Coverage limits
 
 The selected stories cover real retention, user/game/level separation, ranking order and filtering, level round-trip and duplicate protection, registration-backed HTTP authorization, all four variant progress save/read/list flows, malformed JSON, wrong-game levels, score-to-ranking HTTP flow and public/admin-only level boundaries. They do not certify deterministic concurrent CAS interleavings, every unconfirmed-write failure, every HTTP endpoint/alternative, or consumer/provider contract compatibility. The five isolated fault probes verify sensitivity, not exhaustive mutation coverage. A later full run exposed an unhandled expected rejection in the duplicate-level test; attaching both rejection handlers together removed the test scheduling race. The subsequent 18-case integration run completed with no unhandled errors.
+
+## Final integration reconciliation (2026-12-09)
+
+Maintainer authorized merging PR #83. Preserved current production and dependency lock, both seed runners, and seven authentication-admission regression tests verbatim. Added the previously verified Relic progress matrix case. Observed 149 business, 21 architecture, 26 integration/authentication and 44 seed cases passed; typecheck, lint and build passed. Updated runner-selection guidance; no diagram or live data changes. Native review disposition of this new reconciliation is recorded separately and is not implied by historical skips.
