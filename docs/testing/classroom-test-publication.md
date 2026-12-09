@@ -1,6 +1,6 @@
 # Classroom test publication chain
 
-This draft integration branch holds the review chain for the approved classroom business-test rewrite, scope cleanup, layer-dependency regression and real MongoDB/HTTP integration stories. Nothing in this chain changes production behavior, dependencies, lockfile or diagrams.
+This integration branch assembles the review chain for the approved classroom business-test rewrite, scope cleanup, layer-dependency regression and real MongoDB/HTTP integration stories. Nothing in this chain changes production behavior, dependencies, lockfile or diagrams.
 
 ## Review units
 
@@ -15,7 +15,7 @@ This draft integration branch holds the review chain for the approved classroom 
 | 7 | Layer-dependency architecture regression | 32a3bb4 |
 | 8 | Real persistence/HTTP integration and isolation regressions | b9e94d9, 326c630, d7274ab |
 
-Every review PR targets its immediate parent; the first targets this tracker branch. The tracker targets main and remains draft/no-merge. All integration/merge decisions require separate human authorization. PR #80 is a different, earlier test proposal and is not modified or merged by this chain.
+Every review PR targets its immediate parent; the first targets this tracker branch. The tracker was originally published as draft/no-merge. The maintainer subsequently authorized final integration on 2026-12-09; the reconciled head requires green CI before merging. PR #80 is a different, earlier test proposal and is not modified or merged by this chain.
 
 ## Preserved boundaries
 
