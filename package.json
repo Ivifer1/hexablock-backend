@@ -27,6 +27,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "typecheck": "tsc --noEmit",
     "prepare": "husky",
+    "test:seed:fit": "vitest run --config vitest.config.fit-seed.ts",
     "test:seed": "vitest run --config vitest.config.seed.ts"
   },
   "dependencies": {

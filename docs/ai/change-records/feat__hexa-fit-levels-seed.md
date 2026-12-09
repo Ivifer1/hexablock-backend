@@ -74,3 +74,25 @@ Implemented the idempotent Hexa Fit level seed command on branch `feat/hexa-fit-
 
 ## AI usage
 _(pending)_ Tool and model, main prompts, what the AI produced, what the team changed, lessons. Feeds AI_USAGE.md.
+
+## Authorized corrective follow-up
+
+The user accepted applying the same protections as the reviewed Sort correction:
+"dale, hagamoslo". The original approval marker above remains unchanged.
+
+- Remove index reconciliation and automatic model indexing/collection creation.
+- Reuse `MongoLevelWriteReadiness` to check the existing unique level-order index.
+- Reject occupied orders and unconfirmed replacements instead of reporting success.
+- Skip concurrent duplicate IDs only after confirming the existing record.
+- Keep successful summaries, missing-configuration exit code and explicit replacement
+  through `SEED_REPLACE` unchanged. The existing CLI does not add a new replacement flag.
+- Return exit code 1 with a safe diagnostic on failure; earlier writes may remain.
+- Preserve the original four scenarios and add failure/index regressions using
+  Object Mother -> Test API -> clean Given/When/Then stories.
+- Run `npm run test:seed:fit` explicitly in CI, separately from the Sort and classroom
+  runners; do not add database/network access to business-unit scenarios.
+- No level definitions, public HTTP contracts, domain/application production rules,
+  dependency versions, lockfile, shared data or deployment settings are changed.
+
+Risk: items 1 (existing levels through explicit replacement), 4 (write confirmation)
+and 5 (CI test selection). Independent verification is required before delivery.

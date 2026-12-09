@@ -47,6 +47,20 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Scope: instruction files only; existing tests, production, runner configuration and dependencies are unchanged.
 - Validation: structural readback and template/copy consistency checks; human review and publication remain pending.
 
+## Fit seed safety follow-up
+
+- Human request: apply the same confirmed seed-safety protections used for Sort,
+  without merging, deploying or loading shared data.
+- Production changes remain in the Fit bootstrap command and reuse the existing
+  repository and level-write readiness check. Level data and domain/application
+  production rules are unchanged.
+- Disable implicit index management, reject occupied orders and unconfirmed writes,
+  and confirm concurrent duplicate IDs before treating them as existing levels.
+- Preserve the original four scenarios through focused Mother/Test API stories;
+  use a separate Fit seed runner so future Sort/classroom integration keeps them selected.
+- Observed RED before the production fix: 12 failed and 8 passed targeted assertions.
+  Verification outcomes are reported separately, not inferred from test presence.
+
 ## Sort seed safety follow-up
 
 - Human request: apply the confirmed PR #92 review corrections without publishing or merging.
