@@ -139,3 +139,8 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 
 - Request: split the approved development dependency update into two PRs; preserve production, tests, CI and the diagram.
 - Scope and actual checks: [change record](docs/ai/change-records/fix__dev-cli-security.md).
+
+## MongoMemoryServer development maintenance (2026-12-09)
+
+- Request: split the approved development dependency update into two PRs; preserve production, tests, CI and the diagram.
+- Scope and actual checks: [change record](docs/ai/change-records/fix__test-mongodb-security.md).
