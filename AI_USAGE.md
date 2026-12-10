@@ -144,3 +144,8 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 
 - Request: split the approved development dependency update into two PRs; preserve production, tests, CI and the diagram.
 - Scope and actual checks: [change record](docs/ai/change-records/fix__test-mongodb-security.md).
+
+## Concise backend README (2026-12-10)
+
+- Request: shorten the README for academic evaluation, keep required examples and diagram placeholders.
+- Scope and checks: [change record](docs/ai/change-records/docs__concise-backend-readme.md).
