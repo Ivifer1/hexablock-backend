@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import {
   ColorId,
   HexaSortSection,
@@ -14,13 +15,46 @@ import { observeLevelAction, type LevelOutcome } from './level-observation.js';
 export class SortLevelTestAPI {
   private input = LevelMother.documentedSort();
   private goal = 1;
-  private colors = ['tone-1', 'tone-2'];
+  private colors = LevelMother.sortPieceTypes(2);
   private minHeight = 1;
   private maxHeight = 9;
   private seed?: number;
   private forged = false;
   private sparseColors = false;
   private outcome: LevelOutcome = { accepted: false };
+
+  givenStackClearingGoal(stacks: number): this {
+    return this.givenGoal(stacks);
+  }
+
+  givenAvailablePieceTypes(count: number): this {
+    this.colors = LevelMother.sortPieceTypes(count);
+    return this;
+  }
+
+  givenAnAvailablePieceTypeIsRepeated(): this {
+    if (this.colors.length === 0)
+      throw new Error('No piece type prepared to repeat');
+    this.colors.push(this.colors[0]);
+    return this;
+  }
+
+  givenInitialStackHeights(range: { minimum: number; maximum: number }): this {
+    return this.givenHeights(range.minimum, range.maximum);
+  }
+
+  thenLevelShouldBeAccepted(): this {
+    expect(this.outcome).toEqual({ accepted: true });
+    return this;
+  }
+
+  thenSortDefinitionShouldBeRejected(): this {
+    expect(this.outcome).toEqual({
+      accepted: false,
+      code: 'INVALID_SORT_SECTION',
+    });
+    return this;
+  }
 
   givenDocumentedLevel(): this {
     const section = this.input.sort;
@@ -58,6 +92,17 @@ export class SortLevelTestAPI {
   }
   whenLevelIsValidated(): this {
     this.outcome = observeLevelAction(() => {
+      if (!this.forged && !this.sparseColors) {
+        const level = LevelMother.sortCandidate(this.input, {
+          goal: this.goal,
+          pieceTypes: this.colors,
+          minimumHeight: this.minHeight,
+          maximumHeight: this.maxHeight,
+          seed: this.seed,
+        });
+        realLevelValidator().validate(level);
+        return;
+      }
       const section = this.forged
         ? { sectionKey: () => SectionKey.of('sort') }
         : HexaSortSection.of(
