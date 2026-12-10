@@ -15,10 +15,10 @@ import { UserId } from '../../../../src/domain/user/user-id.js';
 import type { SubmitScoreInput } from '../../../../src/application/use-cases/submit-score.use-case.js';
 import type { ProgressInput } from '../../../../src/application/ports/progress-repository.js';
 import { LeaderboardMother } from '../../leaderboard/leaderboard.mother.js';
-import { ProgressMother } from '../../progress/progress-mother.js';
+import { ProgressMother } from '../../progress/progress.mother.js';
 import { ScoreMother } from '../../scores/score.mother.js';
 import { LevelMother } from '../../levels/level.mother.js';
-import { levelFrom } from '../../../domain/level/level-fixture.js';
+import { levelFrom } from '../../levels/level-fixture.js';
 
 export class IntegrationPersistenceMother {
   static scoreAttempt(

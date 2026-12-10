@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LevelOperationsTestAPI } from '../support/level-operations/level-operations.test-api.js';
+import { LevelOperationsTestAPI } from '../../support/levels/level-operations.test-api.js';
 
 describe('UC-005 Manage level definitions', () => {
   it('should_store_and_return_the_definition_when_a_level_is_created', async () => {

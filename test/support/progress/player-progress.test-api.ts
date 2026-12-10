@@ -20,7 +20,7 @@ import { Count } from '../../../src/domain/shared/count.js';
 import { DomainError } from '../../../src/domain/shared/domain-error.js';
 import { Optional } from '../../../src/domain/shared/optional.js';
 import { UserId } from '../../../src/domain/user/user-id.js';
-import { ProgressMother, progressValues } from './progress-mother.js';
+import { ProgressMother, progressValues } from './progress.mother.js';
 
 class ProgressAnswers implements IProgressRepository {
   records: Progress[] = [];
