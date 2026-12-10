@@ -157,3 +157,9 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Keep technical suites explicitly selected by the default runner; update relative imports, including integration support.
 - No production, dependencies, CI workflow or database changes. Test-discovery configuration is the only operational edit.
 - Verification: preserve baseline case identities and outcomes; run default tests, types, lint and dedicated runners.
+
+## Classroom test slice 02-fit (2026-12-10)
+
+- Express fit rules as business scenarios.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
