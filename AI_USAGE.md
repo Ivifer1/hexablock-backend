@@ -193,3 +193,9 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Clarify ranking scope scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Classroom test slice 08-ranking-positions (2026-12-10)
+
+- Clarify ranking position scenarios.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
