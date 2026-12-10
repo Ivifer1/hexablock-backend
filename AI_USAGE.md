@@ -149,3 +149,11 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 
 - Request: shorten the README for academic evaluation, keep required examples and diagram placeholders.
 - Scope and checks: [change record](docs/ai/change-records/docs__concise-backend-readme.md).
+
+## Test organization (2026-12-10)
+
+- Group application stories by subject and separate technical contracts/value checks from business suites.
+- Normalize Mother/API filenames and relocate the shared level fixture without changing test bodies.
+- Keep technical suites explicitly selected by the default runner; update relative imports, including integration support.
+- No production, dependencies, CI workflow or database changes. Test-discovery configuration is the only operational edit.
+- Verification: preserve baseline case identities and outcomes; run default tests, types, lint and dedicated runners.

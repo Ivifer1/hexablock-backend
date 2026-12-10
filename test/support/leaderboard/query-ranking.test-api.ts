@@ -15,7 +15,7 @@ import { SectionKey } from '../../../src/domain/level/section-key.js';
 import { Count } from '../../../src/domain/shared/count.js';
 import { DomainError } from '../../../src/domain/shared/domain-error.js';
 import { Optional } from '../../../src/domain/shared/optional.js';
-import { levelFrom } from '../../domain/level/level-fixture.js';
+import { levelFrom } from '../levels/level-fixture.js';
 import {
   LeaderboardMother,
   type RankingLevelExample,

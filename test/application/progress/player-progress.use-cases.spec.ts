@@ -1,4 +1,4 @@
-import { PlayerProgressTestAPI } from '../support/progress/player-progress-test-api.js';
+import { PlayerProgressTestAPI } from '../../support/progress/player-progress.test-api.js';
 
 describe('Player progress application rules (UC-009)', () => {
   it.each([

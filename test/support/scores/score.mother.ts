@@ -8,7 +8,7 @@ import { Score } from '../../../src/domain/score/score.js';
 import { Optional } from '../../../src/domain/shared/optional.js';
 import { UserId } from '../../../src/domain/user/user-id.js';
 import type { SubmitScoreInput } from '../../../src/application/use-cases/submit-score.use-case.js';
-import { levelFrom } from '../../domain/level/level-fixture.js';
+import { levelFrom } from '../levels/level-fixture.js';
 
 export class ScoreMother {
   static firstTime(): string {
