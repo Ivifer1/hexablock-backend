@@ -256,7 +256,7 @@ npm run typecheck
 npm run build
 ~~~
 
-Business-unit stories remain free of database and network I/O. Separate runners cover dependency-boundary checks, selected real MongoDB/HTTP integration scenarios (including all seven authentication-admission regressions), and the Fit and Sort seed commands. Disposable-Mongo runners may download MongoDB on their first run.
+Business-unit stories remain free of database and network I/O. Separate runners cover dependency-boundary checks, selected real MongoDB/HTTP integration scenarios (including all seven authentication-admission regressions), and the Fit and Sort seed commands. Disposable-Mongo runners use MongoMemoryServer 12.0.0 and may download its default MongoDB 8.3.16 binary on their first run. This does not update Atlas or the production driver; see the [test database maintenance record](docs/ai/change-records/fix__test-mongodb-security.md).
 CI runs commit-message checks, lint, typecheck, business units, architecture, integration, both dedicated seed suites and build.
 
 This is selected regression coverage, not exhaustive endpoint, authentication, concurrency or infrastructure-failure coverage. The former broad E2E runner remains removed.
