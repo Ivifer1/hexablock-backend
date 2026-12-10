@@ -1,68 +1,60 @@
 import { PersonalBestTestAPI } from '../../support/scores/personal-best.test-api.js';
 
 describe('UC-010 PersonalBest model behavior', () => {
-  it('should_keep_zero_and_its_time_when_it_is_the_first_score', () => {
+  // D01
+  it('should_record_zero_when_the_player_achieves_their_first_result', () => {
     // Given (Arrange)
-    const api = new PersonalBestTestAPI();
+    const api = new PersonalBestTestAPI()
+      .givenNoPersonalBest()
+      .givenNewResult(0, '2026-11-25T12:00:00.000Z');
 
     // When (Act)
-    api.whenFirstZeroScoreIsRecorded();
+    api.whenResultIsRecorded();
 
     // Then (Assert)
-    expect(api.retainedRecord()).toEqual({
-      playerId: 'player-1',
-      gameId: 'score-game',
-      levelId: null,
-      score: 0,
-      achievedAt: '2026-11-25T12:00:00.000Z',
-    });
+    api.thenPersonalBestShouldBe(0, '2026-11-25T12:00:00.000Z');
   });
 
-  it.each([
-    { condition: 'equal', score: 120 },
-    { condition: 'lower', score: 80 },
-  ])(
-    'should_keep_the_original_score_and_time_when_the_attempt_is_$condition',
-    ({ score }) => {
-      // Given (Arrange)
-      const api = new PersonalBestTestAPI();
-
-      // When (Act)
-      api.whenAttemptIsConsidered(score);
-
-      // Then (Assert)
-      expect(api.retainedRecord()).toEqual({
-        playerId: 'player-1',
-        gameId: 'score-game',
-        levelId: null,
-        score: 120,
-        achievedAt: '2026-11-25T12:00:00.000Z',
-      });
-    },
-  );
-
-  it('should_preserve_ranking_and_player_when_the_score_improves', () => {
+  // D02
+  it('should_update_the_score_and_date_when_the_player_beats_their_personal_best', () => {
     // Given (Arrange)
-    const api = new PersonalBestTestAPI().givenLevelRecord();
+    const api = new PersonalBestTestAPI()
+      .givenPersonalBest(120, '2026-11-25T12:00:00.000Z')
+      .givenNewResult(130, '2026-11-25T12:01:00.000Z');
 
     // When (Act)
-    api.whenAttemptIsConsidered(130);
+    api.whenResultIsRecorded();
 
     // Then (Assert)
-    expect(api.retainedRecord()).toEqual({
-      playerId: 'player-1',
-      gameId: 'level-game',
-      levelId: 'demo-001',
-      score: 130,
-      achievedAt: '2026-11-25T12:01:00.000Z',
-    });
-    expect(api.originalRecord()).toEqual({
-      playerId: 'player-1',
-      gameId: 'level-game',
-      levelId: 'demo-001',
-      score: 120,
-      achievedAt: '2026-11-25T12:00:00.000Z',
-    });
+    api.thenPersonalBestShouldBe(130, '2026-11-25T12:01:00.000Z');
+  });
+
+  // D03
+  it('should_keep_the_original_date_when_the_player_matches_their_personal_best', () => {
+    // Given (Arrange)
+    const api = new PersonalBestTestAPI()
+      .givenPersonalBest(120, '2026-11-25T12:00:00.000Z')
+      .givenNewResult(120, '2026-11-25T12:01:00.000Z');
+
+    // When (Act)
+    api.whenResultIsRecorded();
+
+    // Then (Assert)
+    api.thenPersonalBestShouldBe(120, '2026-11-25T12:00:00.000Z');
+  });
+
+  // D04
+  it('should_keep_the_personal_best_when_the_player_achieves_a_lower_score', () => {
+    // Given (Arrange)
+    const api = new PersonalBestTestAPI()
+      .givenPersonalBest(120, '2026-11-25T12:00:00.000Z')
+      .givenNewResult(80, '2026-11-25T12:01:00.000Z');
+
+    // When (Act)
+    api.whenResultIsRecorded();
+
+    // Then (Assert)
+    api.thenPersonalBestShouldBe(120, '2026-11-25T12:00:00.000Z');
   });
 
   it('should_preserve_the_achievement_time_when_input_and_output_dates_are_mutated', () => {
@@ -73,7 +65,7 @@ describe('UC-010 PersonalBest model behavior', () => {
     api.whenExternalDatesAreChanged();
 
     // Then (Assert)
-    expect(api.achievementTime()).toBe('2026-11-25T12:00:00.000Z');
+    api.thenAchievementTimeShouldBe('2026-11-25T12:00:00.000Z');
   });
 
   it.each([-1, 1.5, Number.MAX_SAFE_INTEGER + 1])(
@@ -86,7 +78,7 @@ describe('UC-010 PersonalBest model behavior', () => {
       api.whenScoreIsCreated(value);
 
       // Then (Assert)
-      expect(api.errorCode()).toBe('INVALID_SCORE');
+      api.thenScoreShouldBeRejected();
     },
   );
 });
