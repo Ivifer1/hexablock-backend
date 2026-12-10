@@ -199,3 +199,9 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Clarify ranking position scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Classroom test slice 09-application-progress (2026-12-10)
+
+- Clarify progress application scenarios.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
