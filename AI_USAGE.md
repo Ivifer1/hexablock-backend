@@ -205,3 +205,9 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Clarify progress application scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Classroom test slice 10-submit-score (2026-12-10)
+
+- Clarify score submission scenarios.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.

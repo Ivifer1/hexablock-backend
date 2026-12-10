@@ -1,136 +1,121 @@
 import { SubmitScoreTestAPI } from '../../support/scores/submit-score.test-api.js';
 
-describe('UC-010 Submit score application rules', () => {
-  it('should_submit_a_game_scope_when_the_game_has_a_global_ranking', async () => {
+describe('Submit score business rules', () => {
+  // A09
+  it('should_return_the_confirmed_record_when_a_game_result_is_submitted', async () => {
     // Given (Arrange)
-    const api = new SubmitScoreTestAPI();
+    const api = new SubmitScoreTestAPI()
+      .givenGameResult(130)
+      .givenConfirmedPreviousRecord(170, '2026-11-25T12:00:00.000Z');
 
     // When (Act)
     await api.whenScoreIsSubmitted();
 
     // Then (Assert)
-    expect(api.rejection()).toBeUndefined();
-    expect(api.submittedAttempts()).toEqual([
-      { playerId: 'player-1', gameId: 'score-game', levelId: null, score: 130 },
-    ]);
-    expect(api.retainedResult()).toEqual({
-      record: {
-        playerId: 'player-1',
-        gameId: 'score-game',
-        levelId: null,
-        score: 170,
-        achievedAt: '2026-11-25T12:00:00.000Z',
-      },
-      personalBest: false,
-    });
+    api
+      .thenScoreShouldBeSubmitted(130)
+      .thenPreviousRecordShouldBe(170, '2026-11-25T12:00:00.000Z');
   });
 
-  it('should_submit_a_level_scope_when_the_level_belongs_to_the_game', async () => {
+  // A09
+  it('should_return_the_confirmed_record_when_a_valid_level_result_is_submitted', async () => {
     // Given (Arrange)
-    const api = new SubmitScoreTestAPI().givenLevelAttempt();
+    const api = new SubmitScoreTestAPI()
+      .givenLevelResult(130)
+      .givenConfirmedPreviousRecord(170, '2026-11-25T12:00:00.000Z');
 
     // When (Act)
     await api.whenScoreIsSubmitted();
 
     // Then (Assert)
-    expect(api.rejection()).toBeUndefined();
-    expect(api.submittedAttempts()).toEqual([
-      {
-        playerId: 'player-1',
-        gameId: 'level-game',
-        levelId: 'demo-001',
-        score: 130,
-      },
-    ]);
-    expect(api.retainedResult()).toEqual({
-      record: {
-        playerId: 'player-1',
-        gameId: 'level-game',
-        levelId: 'demo-001',
-        score: 170,
-        achievedAt: '2026-11-25T12:00:00.000Z',
-      },
-      personalBest: false,
-    });
+    api
+      .thenScoreShouldBeSubmitted(130)
+      .thenPreviousRecordShouldBe(170, '2026-11-25T12:00:00.000Z');
   });
 
-  it('should_preserve_the_repository_outcome_when_the_attempt_is_a_new_record', async () => {
+  // A09
+  it('should_report_a_new_record_when_the_confirmation_marks_an_improvement', async () => {
     // Given (Arrange)
-    const api = new SubmitScoreTestAPI().givenNewPersonalBestResult();
+    const api = new SubmitScoreTestAPI()
+      .givenGameResult(130)
+      .givenConfirmedNewRecord(130, '2026-11-25T12:01:00.000Z');
 
     // When (Act)
     await api.whenScoreIsSubmitted();
 
     // Then (Assert)
-    expect(api.retainedResult()).toEqual({
-      record: {
-        playerId: 'player-1',
-        gameId: 'score-game',
-        levelId: null,
-        score: 130,
-        achievedAt: '2026-11-25T12:01:00.000Z',
-      },
-      personalBest: true,
-    });
+    api
+      .thenScoreShouldBeSubmitted(130)
+      .thenNewRecordShouldBe(130, '2026-11-25T12:01:00.000Z');
   });
 
-  it('should_reject_without_submitting_when_a_global_ranking_receives_a_level', async () => {
+  // A10
+  it('should_reject_the_score_when_a_global_game_receives_a_level', async () => {
     // Given (Arrange)
-    const api = new SubmitScoreTestAPI().givenGameAttemptWithLevel();
+    const api = new SubmitScoreTestAPI()
+      .givenGameResult(130)
+      .givenALevelIsSuppliedForTheGlobalGame();
 
     // When (Act)
     await api.whenScoreIsSubmitted();
 
     // Then (Assert)
-    expect(api.rejection()).toEqual({ field: 'levelId' });
-    expect(api.submittedAttempts()).toEqual([]);
+    api.thenInvalidLevelScopeShouldBeRejected().thenNoScoreShouldBeRecorded();
   });
 
-  it('should_reject_without_submitting_when_a_level_ranking_has_no_level', async () => {
+  // A10
+  it('should_reject_the_score_when_a_level_game_has_no_level', async () => {
     // Given (Arrange)
-    const api = new SubmitScoreTestAPI().givenLevelAttemptWithoutLevel();
+    const api = new SubmitScoreTestAPI()
+      .givenLevelResult(130)
+      .givenTheLevelIsNotSupplied();
 
     // When (Act)
     await api.whenScoreIsSubmitted();
 
     // Then (Assert)
-    expect(api.rejection()).toEqual({ field: 'levelId' });
-    expect(api.submittedAttempts()).toEqual([]);
+    api.thenInvalidLevelScopeShouldBeRejected().thenNoScoreShouldBeRecorded();
   });
 
-  it('should_reject_without_submitting_when_the_level_does_not_exist', async () => {
+  // A10
+  it('should_reject_the_score_when_the_level_does_not_exist', async () => {
     // Given (Arrange)
-    const api = new SubmitScoreTestAPI().givenMissingLevel();
+    const api = new SubmitScoreTestAPI()
+      .givenLevelResult(130)
+      .givenTheLevelDoesNotExist();
 
     // When (Act)
     await api.whenScoreIsSubmitted();
 
     // Then (Assert)
-    expect(api.rejection()).toEqual({ field: 'levelId' });
-    expect(api.submittedAttempts()).toEqual([]);
+    api.thenInvalidLevelScopeShouldBeRejected().thenNoScoreShouldBeRecorded();
   });
 
-  it('should_reject_without_submitting_when_the_level_belongs_to_another_game', async () => {
+  // A10
+  it('should_reject_the_score_when_the_level_belongs_to_another_game', async () => {
     // Given (Arrange)
-    const api = new SubmitScoreTestAPI().givenLevelFromAnotherGame();
+    const api = new SubmitScoreTestAPI()
+      .givenLevelResult(130)
+      .givenTheLevelBelongsToAnotherGame();
 
     // When (Act)
     await api.whenScoreIsSubmitted();
 
     // Then (Assert)
-    expect(api.rejection()).toEqual({ field: 'levelId' });
-    expect(api.submittedAttempts()).toEqual([]);
+    api.thenInvalidLevelScopeShouldBeRejected().thenNoScoreShouldBeRecorded();
   });
 
-  it('should_reject_without_submitting_when_the_game_is_unknown', async () => {
+  // A10
+  it('should_reject_the_score_when_the_game_is_unregistered', async () => {
     // Given (Arrange)
-    const api = new SubmitScoreTestAPI().givenUnknownGame();
+    const api = new SubmitScoreTestAPI()
+      .givenGameResult(130)
+      .givenTheGameIsUnregistered();
 
     // When (Act)
     await api.whenScoreIsSubmitted();
 
     // Then (Assert)
-    expect(api.rejection()).toEqual({ code: 'GAME_NOT_FOUND' });
-    expect(api.submittedAttempts()).toEqual([]);
+    api.thenUnknownGameShouldBeRejected().thenNoScoreShouldBeRecorded();
   });
 });
