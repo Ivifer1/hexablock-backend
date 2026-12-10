@@ -134,3 +134,8 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Request: complete documentation using existing agreed decisions, without merging test-only work.
 - Codex reconciled hosted API, existing branch settings and the authenticated leaderboard table.
 - Evidence and checks: [change record](docs/ai/change-records/docs__backend-closeout.md).
+
+## Nest CLI development maintenance (2026-12-09)
+
+- Request: split the approved development dependency update into two PRs; preserve production, tests, CI and the diagram.
+- Scope and actual checks: [change record](docs/ai/change-records/fix__dev-cli-security.md).
