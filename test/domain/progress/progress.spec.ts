@@ -7,12 +7,7 @@ describe('Progress rules (UC-008)', () => {
     // When (Act)
     api.whenProgressIsCreated();
     // Then (Assert)
-    expect(api.retainedProgress()).toEqual({
-      gameId: 'hexa-lines',
-      bestScore: 0,
-      levels: [],
-      updatedAt: '2026-11-25T00:00:00.000Z',
-    });
+    api.thenInitialScoreProgressShouldBe(0);
   });
 
   it('should_have_no_global_score_when_level_progress_is_created', () => {
@@ -21,12 +16,7 @@ describe('Progress rules (UC-008)', () => {
     // When (Act)
     api.whenProgressIsCreated();
     // Then (Assert)
-    expect(api.retainedProgress()).toEqual({
-      gameId: 'hexa-fit',
-      bestScore: null,
-      levels: [],
-      updatedAt: '2026-11-25T00:00:00.000Z',
-    });
+    api.thenInitialLevelProgressShouldBeEmpty();
   });
 
   it('should_reject_progress_when_a_level_has_more_than_three_stars', () => {
@@ -35,7 +25,7 @@ describe('Progress rules (UC-008)', () => {
     // When (Act)
     api.whenProgressIsCreated();
     // Then (Assert)
-    expect(api.errorCode()).toBe('INVALID_PROGRESS');
+    api.thenProgressShouldBeRejected();
   });
 
   it('should_reject_progress_when_a_level_is_repeated', () => {
@@ -44,63 +34,173 @@ describe('Progress rules (UC-008)', () => {
     // When (Act)
     api.whenProgressIsCreated();
     // Then (Assert)
-    expect(api.errorCode()).toBe('INVALID_PROGRESS');
+    api.thenProgressShouldBeRejected();
   });
 
-  it.each([
-    { order: 'forward', reverse: false, replay: false },
-    { order: 'reverse', reverse: true, replay: false },
-    { order: 'replayed', reverse: false, replay: true },
-  ])(
-    'should_keep_independent_improvements_when_devices_are_merged_$order',
-    ({ reverse, replay }) => {
-      // Given (Arrange)
-      const api =
-        new ProgressTestAPI().givenTwoDevicesWithIndependentImprovements();
-      // When (Act)
-      api.whenProgressIsMerged(reverse, replay);
-      // Then (Assert)
-      expect(api.retainedProgress()).toEqual({
-        gameId: 'hexa-fit',
-        bestScore: null,
-        updatedAt: '2026-11-25T00:00:00.000Z',
-        levels: expect.arrayContaining([
-          { id: 'fit-001', completed: true, stars: 3, score: 120 },
-          { id: 'fit-002', completed: false, stars: 0, score: 30 },
-          { id: 'fit-003', completed: true, stars: 2, score: 40 },
-        ]),
-      });
-      expect(api.retainedProgress().levels).toHaveLength(3);
-      expect(api.originalProgress().levels).toEqual([
-        { id: 'fit-001', completed: true, stars: 1, score: 120 },
-        { id: 'fit-002', completed: false, stars: 0, score: 30 },
-      ]);
-    },
-  );
+  // D05
+  it('should_keep_the_highest_score_when_device_progress_is_combined', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI()
+      .givenFirstDeviceScore(80)
+      .givenSecondDeviceScore(120);
 
-  it.each([false, true])(
-    'should_keep_the_larger_score_when_merge_is_reversed_%s',
-    (reverse) => {
-      // Given (Arrange)
-      const api = new ProgressTestAPI().givenScoresFromTwoDevices();
-      // When (Act)
-      api.whenProgressIsMerged(reverse);
-      // Then (Assert)
-      expect(api.retainedProgress().bestScore).toBe(120);
-    },
-  );
+    // When (Act)
+    api.whenProgressIsMerged();
 
-  it.each(['player', 'game', 'model'] as const)(
-    'should_reject_merge_when_the_%s_differs',
-    (reason) => {
-      // Given (Arrange)
-      const api = new ProgressTestAPI().givenIncompatibleProgress(reason);
-      // When (Act)
-      api.whenProgressIsMerged();
-      // Then (Assert)
-      expect(api.errorCode()).toBe('INVALID_PROGRESS');
-    },
-  );
+    // Then (Assert)
+    api.thenBestScoreShouldBe(120).thenDeviceProgressShouldRemainUnchanged();
+  });
+
+  // D06
+  it('should_keep_each_level_improvement_when_devices_improve_different_fields', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI()
+      .givenFirstDeviceSharedLevel(true, 1, 120)
+      .givenSecondDeviceSharedLevel(false, 3, 80);
+
+    // When (Act)
+    api.whenProgressIsMerged();
+
+    // Then (Assert)
+    api
+      .thenSharedLevelShouldBe(true, 3, 120)
+      .thenLevelCountShouldBe(1)
+      .thenDeviceProgressShouldRemainUnchanged();
+  });
+
+  // D07
+  it('should_keep_both_levels_when_devices_progress_on_different_levels', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI()
+      .givenFirstDeviceOnlyLevel(true, 1, 120)
+      .givenSecondDeviceOnlyLevel(true, 2, 40);
+
+    // When (Act)
+    api.whenProgressIsMerged();
+
+    // Then (Assert)
+    api
+      .thenFirstDeviceOnlyLevelShouldBe(true, 1, 120)
+      .thenSecondDeviceOnlyLevelShouldBe(true, 2, 40)
+      .thenLevelCountShouldBe(2)
+      .thenDeviceProgressShouldRemainUnchanged();
+  });
+
+  // D08
+  it('should_keep_the_highest_score_when_devices_are_combined_in_reverse_order', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI()
+      .givenFirstDeviceScore(80)
+      .givenSecondDeviceScore(120)
+      .givenDevicesAreSynchronizedInReverseOrder();
+
+    // When (Act)
+    api.whenProgressIsMerged();
+
+    // Then (Assert)
+    api.thenBestScoreShouldBe(120).thenDeviceProgressShouldRemainUnchanged();
+  });
+
+  // D08
+  it('should_keep_all_improvements_when_devices_are_combined_in_normal_order', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI()
+      .givenFirstDeviceSharedLevel(true, 1, 120)
+      .givenSecondDeviceSharedLevel(false, 3, 80)
+      .givenFirstDeviceOnlyLevel(false, 0, 30)
+      .givenSecondDeviceOnlyLevel(true, 2, 40);
+
+    // When (Act)
+    api.whenProgressIsMerged();
+
+    // Then (Assert)
+    api
+      .thenSharedLevelShouldBe(true, 3, 120)
+      .thenFirstDeviceOnlyLevelShouldBe(false, 0, 30)
+      .thenSecondDeviceOnlyLevelShouldBe(true, 2, 40)
+      .thenLevelCountShouldBe(3)
+      .thenDeviceProgressShouldRemainUnchanged();
+  });
+
+  // D08
+  it('should_keep_all_improvements_when_devices_are_combined_in_reverse_order', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI()
+      .givenFirstDeviceSharedLevel(true, 1, 120)
+      .givenSecondDeviceSharedLevel(false, 3, 80)
+      .givenFirstDeviceOnlyLevel(false, 0, 30)
+      .givenSecondDeviceOnlyLevel(true, 2, 40)
+      .givenDevicesAreSynchronizedInReverseOrder();
+
+    // When (Act)
+    api.whenProgressIsMerged();
+
+    // Then (Assert)
+    api
+      .thenSharedLevelShouldBe(true, 3, 120)
+      .thenFirstDeviceOnlyLevelShouldBe(false, 0, 30)
+      .thenSecondDeviceOnlyLevelShouldBe(true, 2, 40)
+      .thenLevelCountShouldBe(3)
+      .thenDeviceProgressShouldRemainUnchanged();
+  });
+
+  // D08
+  it('should_keep_all_improvements_when_devices_are_combined_in_the_same_progress_is_sent_again', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI()
+      .givenFirstDeviceSharedLevel(true, 1, 120)
+      .givenSecondDeviceSharedLevel(false, 3, 80)
+      .givenFirstDeviceOnlyLevel(false, 0, 30)
+      .givenSecondDeviceOnlyLevel(true, 2, 40)
+      .givenSecondDeviceProgressIsSentAgain();
+
+    // When (Act)
+    api.whenProgressIsMerged();
+
+    // Then (Assert)
+    api
+      .thenSharedLevelShouldBe(true, 3, 120)
+      .thenFirstDeviceOnlyLevelShouldBe(false, 0, 30)
+      .thenSecondDeviceOnlyLevelShouldBe(true, 2, 40)
+      .thenLevelCountShouldBe(3)
+      .thenDeviceProgressShouldRemainUnchanged();
+  });
+
+  // D09
+  it('should_reject_combination_when_devices_have_different_players', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI().givenDevicesBelongToDifferentPlayers();
+
+    // When (Act)
+    api.whenProgressIsMerged();
+
+    // Then (Assert)
+    api.thenCombinationShouldBeRejected();
+  });
+
+  // D09
+  it('should_reject_combination_when_devices_have_different_games', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI().givenDevicesHaveDifferentGames();
+
+    // When (Act)
+    api.whenProgressIsMerged();
+
+    // Then (Assert)
+    api.thenCombinationShouldBeRejected();
+  });
+
+  // D09
+  it('should_reject_combination_when_devices_have_different_progress_models', () => {
+    // Given (Arrange)
+    const api = new ProgressTestAPI().givenDevicesUseDifferentProgressModels();
+
+    // When (Act)
+    api.whenProgressIsMerged();
+
+    // Then (Assert)
+    api.thenCombinationShouldBeRejected();
+  });
 
   it('should_preserve_saved_values_when_input_and_exposed_values_are_changed', () => {
     // Given (Arrange)
@@ -108,11 +208,6 @@ describe('Progress rules (UC-008)', () => {
     // When (Act)
     api.whenSourceAndExposedValuesAreChanged();
     // Then (Assert)
-    expect(api.retainedProgress()).toEqual({
-      gameId: 'hexa-fit',
-      bestScore: null,
-      levels: [{ id: 'fit-001', completed: true, stars: 2, score: 90 }],
-      updatedAt: '2026-11-25T00:00:00.000Z',
-    });
+    api.thenSavedValuesShouldRemainUnchanged();
   });
 });
