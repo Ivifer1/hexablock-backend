@@ -35,6 +35,12 @@ two moderate CLI-chain packages awaiting the first PR, zero critical packages an
 production audit. The final combined graph must retain only the disclosed low CLI advisory.
 Native review of the original combined candidate was explicitly omitted, not approved.
 Any assessment of this split candidate is recorded separately; no receipt is claimed.
+After CLI PR #105 landed, the second branch was reconciled with main. The only merge conflict
+was an appended usage record; both entries were preserved. The final manifest and lock match
+the previously verified combined candidate byte-for-byte. A new clean installation and all
+240 tests, typecheck, lint, build and dependency validation passed on the combined graph.
+The final full audit reports two low CLI-chain packages from one advisory, no moderate/high/
+critical packages, and zero production advisories.
 Risk: item 5 (disposable database test environment). No diagram or real-user data changes.
 
 ## Sources and assistance

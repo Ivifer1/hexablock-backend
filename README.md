@@ -262,6 +262,11 @@ CI runs commit-message checks, lint, typecheck, business units, architecture, in
 This is selected regression coverage, not exhaustive endpoint, authentication, concurrency or infrastructure-failure coverage. The former broad E2E runner remains removed.
 All production behavior and API contracts remain unchanged.
 
+### Development build tooling
+
+Nest CLI is pinned at 12.0.14. One low-severity minimatch advisory remains in this development
+chain; production is audited separately. See the [CLI maintenance record](docs/ai/change-records/fix__dev-cli-security.md).
+
 ## Seed the default Hexa Fit levels
 
 Run `npm run build`, then `npm run seed:fit` with `MONGODB_URI` set in the process
