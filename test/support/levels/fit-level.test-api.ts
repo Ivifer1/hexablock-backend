@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import {
   FitPiece,
   FitStarThreshold,
@@ -20,6 +21,89 @@ export class FitLevelTestAPI {
   private forged = false;
   private sparseCollection?: string;
   private outcome: LevelOutcome = { accepted: false };
+
+  givenPiecesWithUniqueNames(): this {
+    return this.givenPieceList([
+      { id: 'first', at: [[0, 0]] },
+      { id: 'second', at: [[0, 0]] },
+    ]);
+  }
+
+  givenNoPieces(): this {
+    return this.givenPieceList([]);
+  }
+
+  givenPiecesWithRepeatedNames(): this {
+    return this.givenPieceList([
+      { id: 'same', at: [[0, 0]] },
+      { id: 'same', at: [[0, 0]] },
+    ]);
+  }
+
+  givenConnectedPieceWithOrigin(): this {
+    return this.givenPieceCells([
+      [0, 0],
+      [1, 0],
+    ]);
+  }
+
+  givenEmptyPiece(): this {
+    return this.givenPieceCells([]);
+  }
+
+  givenPieceWithRepeatedCell(): this {
+    return this.givenPieceCells([
+      [0, 0],
+      [0, 0],
+    ]);
+  }
+
+  givenPieceWithoutOrigin(): this {
+    return this.givenPieceCells([
+      [1, 0],
+      [2, 0],
+    ]);
+  }
+
+  givenPieceWithIncompatibleDimensions(): this {
+    return this.givenPieceCells([[0, 0], [1]]);
+  }
+
+  givenDisconnectedPiece(): this {
+    return this.givenPieceCells([
+      [0, 0],
+      [2, 0],
+    ]);
+  }
+
+  givenPiecesCoverTheBoardArea(): this {
+    return this.givenConnectedPieceWithOrigin();
+  }
+
+  givenPiecesSmallerThanBoardArea(): this {
+    return this.givenPieceCells([[0, 0]]);
+  }
+
+  givenPiecesLargerThanBoardArea(): this {
+    return this.givenPieceCells([
+      [0, 0],
+      [1, 0],
+      [2, 0],
+    ]);
+  }
+
+  thenLevelShouldBeAccepted(): this {
+    expect(this.outcome).toEqual({ accepted: true });
+    return this;
+  }
+
+  thenFitDefinitionShouldBeRejected(): this {
+    expect(this.outcome).toEqual({
+      accepted: false,
+      code: 'INVALID_FIT_SECTION',
+    });
+    return this;
+  }
 
   givenDocumentedLevel(): this {
     this.input = LevelMother.documentedFit();
@@ -57,6 +141,31 @@ export class FitLevelTestAPI {
     this.input.fit.pieces = [{ id: 'p1', cells: [[0, 0]] }];
     return this;
   }
+  givenNoStarThresholds(): this {
+    this.input.fit.stars = [];
+    return this;
+  }
+
+  givenStarThreshold(threshold: {
+    stars: number;
+    moves: number;
+    seconds: number;
+  }): this {
+    this.input.fit.stars.push(
+      LevelMother.starThreshold(
+        threshold.stars,
+        threshold.moves,
+        threshold.seconds,
+      ),
+    );
+    return this;
+  }
+
+  thenNegativeStarLimitShouldBeRejected(): this {
+    expect(this.outcome).toEqual({ accepted: false, code: 'INVALID_COUNT' });
+    return this;
+  }
+
   givenStarThresholds(entries: readonly (readonly number[])[]): this {
     this.input.fit.stars = entries.map(([stars, maxMoves, maxSeconds]) => ({
       stars,
@@ -82,6 +191,10 @@ export class FitLevelTestAPI {
     this.outcome = observeLevelAction(() => {
       const validator = realLevelValidator();
       validator.registerTopology(new LineTopology('test-line'));
+      if (!this.forged && !this.sparseCollection) {
+        validator.validate(LevelMother.fitCandidate(this.input));
+        return;
+      }
       const pieces = this.input.fit.pieces.map((p) =>
         FitPiece.of(
           PieceId.of(p.id),
