@@ -6,7 +6,8 @@ This record describes assistance used for the backend and the human decisions an
 
 - Codex: assisted with specifications, design proposals, implementation, documentation and tests. Earlier entries explicitly identify Codex where recorded; no model is inferred for sessions without that information.
 - GPT-6.1 Sol: used through Codex for the independent Swagger probes recorded below and for the #57 mapping, test-design and verification handoffs.
-- Human review: Ivifer1 approved the use cases, design decisions and changes described below. Automated checks and independent review do not replace that responsibility.
+- Antigravity (Google / Gemini 4 Neon): assisted with backend–client integration alignment (configurable CORS, idempotent Hexa Sort level seed, and MongoDB index provisioning on `feat/cors-and-sort-levels-seed`).
+- Human review: Ivifer1 and Leonardo Ibarra approved the use cases, design decisions and changes described below. Automated checks and independent review do not replace that responsibility.
 
 ## Task Log
 
@@ -16,12 +17,12 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 | --- | --- | --- | --- | --- |
 | 2026-10-31 | Backend project scaffold | Set up the backend: NestJS + TypeScript, four Clean Architecture layers, a lint rule that blocks inner layers from importing outer layers, and CI | NestJS 12 base project, `src/` layer folders with READMEs, oxlint `no-restricted-imports` overrides per layer, architecture test, `GET /health` endpoint with e2e test, GitHub Actions workflow | Pending team review in the PR. Test sample files use the imported binding because oxlint reports a re-exported import twice; `@nestjs/mau` deploy dependency removed |
 | 2026-11-10 | MongoDB connection and in-memory test database (#15) | Let's start with the MongoDB connection | Design proposal (change record), `readDatabaseUri` config function, `DatabaseModule` with `MongooseModule.forRootAsync`, `.env` loading in `main.ts`, Vitest global setup for `mongodb-memory-server`, unit and e2e tests | Proposal reviewed and approved by Ivifer1 before any code; team chose Mongoose in ADR-0001 |
-| 2026-11-11 | User entity and repository (#16) | Let's continue with what is left | Design proposal (change record) from the class diagram, `User` aggregate with `UserId`/`Username`/`PasswordHash`/`Role` value objects, generic `Optional<T>`, `DomainError` with `ErrorCode`, `IUserRepository` port, `MongoUserRepository` with mapper and schema, unit and integration tests | Proposal reviewed and approved by Ivifer1 before any code; `User.create` receives id and date (differs from the diagram) to keep the domain deterministic |
+| 2026-11-11 | User entity and repository (#16) | Let's continue with what is left | Design proposal (change record) from the class diagram, `User` model with `UserId`/`Username`/`PasswordHash`/`Role` dataTypes, generic `Optional<T>`, `DomainError` with `ErrorCode`, `IUserRepository` port, `MongoUserRepository` with mapper and schema, unit and integration tests | Proposal reviewed and approved by Ivifer1 before any code; `User.create` receives id and date (differs from the diagram) to keep the domain deterministic |
 | 2026-11-11 | Register endpoint (#17, UC-001) | Yes, let's continue with #17 | Use case spec UC-001, design proposal, `RegisterUseCase`, ports `IPasswordHasher`/`IClock`/`ITokenIssuer`, scrypt and JWT adapters, `AuthController`, error filter for 400/409, `/api/v1` prefix, unit, integration and e2e tests | Proposal and the new `@nestjs/jwt` dependency approved by Ivifer1 before any code; the token issuer was pulled forward from #18 so register meets the API contract |
 | 2026-11-11 | Login endpoint (#18, UC-002) | Yes (continue with #18) | Use case spec UC-002, design proposal, `LoginUseCase`, `IPasswordHasher.verify` with constant-time comparison and the cost read from the stored hash, `POST /api/v1/auth/login`, 401 row in the error filter, one database per e2e test file, unit and e2e tests | Proposal approved by Ivifer1 before any code; Ivifer1 chose to update diagram tab B4 to the code (no DTO classes until Swagger, #21) |
 | 2026-11-12 | JWT guard and current user (#19, UC-003) | Yes, that order, start with #19 | Use case spec UC-003, design proposal, `JwtAuthGuard`, `@CurrentUser()`, `JwtTokenIssuer.verify` (HS256 only), `GetCurrentUserUseCase`, `GET /api/v1/auth/me`, 401 row in the error filter, unit and e2e tests | Proposal approved by Ivifer1 before any code, including three changes to the class diagram; `RolesGuard` postponed to the levels endpoints |
 | 2026-11-12 | Consistent HTTP error format (#20) | Let's close #20 | Design proposal, `ErrorResponse`/`FieldError` types, `path` without query string, unit tests of the error filter for every status code, 404 e2e test | Proposal approved by Ivifer1 before any code, including renaming the diagram's `ErrorResponseDto` to `ErrorResponse` |
-| 2026-11-18 | Common level domain (#28, FR-010) | Start reusable level validation while preserving value objects | Typed level models and section contract, topology strategy and shared connectivity validation, content-equality registries, behavior tests and isolated rule-breaking probes | Ivifer1 manually approved the proposal before source edits; production square support deferred; existing unit/e2e, typecheck, lint and build passed |
+| 2026-11-18 | Common level domain (#28, FR-010) | Start reusable level validation while preserving dataTypes | Typed level models and section contract, topology strategy and shared connectivity validation, content-equality registries, behavior tests and isolated rule-breaking probes | Ivifer1 manually approved the proposal before source edits; production square support deferred; existing unit/e2e, typecheck, lint and build passed |
 | 2026-11-18 | Coordinate validation follow-up (#28) | Reproduce and correct sparse coordinates and unsafe integers | Regression tests before the fix; dense defensive copy validated with safe integers; shared translation validation | User authorized both corrections; method signatures and geometry independence preserved; 184 unit/architecture and 25 e2e/integration tests pass, along with typecheck, lint and build; both isolated mutation probes detected |
 | 2026-11-19 | Per-variant level section validation (#29, FR-010) | Approve and start Fit and Sort validation | Codex drafted the proposal, implemented the topology-aware Fit and geometry-independent Sort strategies, and tested the approved rules | Ivifer1 confirmed duplicate color rejection and allowed zero to two star thresholds before manually approving the proposal |
 | 2026-11-20 | Level repository (#30, FR-010) | Approve persistence design without coupling domain to MongoDB | Implemented the repository port, Mongo adapter, typed section mappers, unique indexes and integration tests | Human approved boundary-only conversions and separate create/replace semantics; endpoints remain out of scope |
@@ -36,6 +37,10 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 | 2026-11-26 | Personal-best score submission (#56, UC-010) | Continue the approved score feature on the integrated progress API | Implemented personal-best persistence, authenticated submissions, exact JSON number validation, shared variant capabilities, OpenAPI and regression tests | Ivifer1 approved the use case and design. Storage and HTTP reviews were approved and acknowledged; 257 unit/architecture and 203 integration/E2E tests passed. Diagram synchronization was confirmed by Ivifer1; no live database was used. |
 | 2026-11-26 | Authenticated leaderboard (#57, UC-011) | Read shared rankings by variant or level with a valid session | Implemented bounded Mongo reads, public username projection, competition ranks, authenticated HTTP validation and OpenAPI | Ivifer1 approved the use case, authenticated access and exact-tie ranks (1, 1, 3). Mongo and HTTP reviews were approved and acknowledged; 262 unit/architecture and 233 integration/E2E tests passed. Independent HTTP/OpenAPI verification passed 35 tests. Diagram synchronization was confirmed by Ivifer1; no live database was used. |
 | 2026-11-26 | Backend documentation reconciliation | Update README, layer guides and stale specification references while preserving approval boundaries | Reconciled startup/auth examples, layer responsibilities, verification dashboard, requirements, entity glossary and implemented extension points; recorded ADR/spec approval distinctions | Ivifer1 requested these documentation changes and decided to keep additional custom AOP in the client. Source was inspected; structural/link checks were used instead of claiming new runtime verification. Historical change records and formal Draft/Proposed statuses were preserved. |
+| 2026-11-30 | Classroom business-rule tests | Adapt business tests to Object Mother -> Test API -> clean stories; defer integration | Subject-focused Mothers and Test APIs for levels, progress, scores, ranking and level operations; observable rule scenarios and isolated verification | Production, integration/E2E, runners and dependencies unchanged; persistence-only score-retention coverage explicitly deferred |
+| 2026-11-30 | Business-only test scope | Keep only adapted business/application rules and remove technical, integration and E2E tests | Removed 34 non-selected suites and obsolete setup/runner references; retained clean domain/application stories and documented coverage losses | Explicitly authorized removal; production and dependencies unchanged; local checks and CI-selection verification recorded separately |
+| 2026-12-03 | Configurable CORS and idempotent Hexa Sort seed (`feat/cors-and-sort-levels-seed`, Antigravity / Gemini 4 Neon) | Align backend with mobile/web client by enabling configurable CORS, seeding 10 Hexa Sort levels conforming to `level-format.md`, and provisioning required MongoDB indexes | Added `CORS_ORIGIN`-configurable `app.enableCors` in `configure-app.ts`, added `default-sort-levels.ts` (`sort-001`..`sort-010`), `seed-sort-levels.command.ts` (`npm run seed:sort` loading `.env` and running `syncIndexes()` on `levels`, `progress`, and `personal_bests`), and unit tests in `seed-sort-levels.spec.ts` | Leonardo approved `feat__cors-and-sort-levels-seed.md` (`Status: APPROVED`). Live phone testing caught `MongoServerError: ns does not exist: hexablock.progress` because `ProgressSchema` and `PersonalBestSchema` intentionally disable `autoCreate`/`autoIndex`; fixed by provisioning their indexes inside `seed-sort-levels.command.ts`. Verified `typecheck`, `oxlint`, 24/24 test suites (264 tests), `nest build`, and live client sync. |
+| 2026-12-05 | Progressive difficulty & carved board holes in Hexa Sort seeds (`feat/cors-and-sort-levels-seed`, Antigravity / Gemini 4 Neon) | Synchronize the 10 seeded Hexa Sort levels with the client's progressive difficulty (carved holes, stack goals, color count, and stack height bounds) and support replacing existing seeded documents | Updated `default-sort-levels.ts` so `sort-001`..`sort-010` carve progressive holes from the radius-2 hex grid (19 down to 14 cells) and match client goals/colors/heights; added opt-in `--replace` / `SEED_REPLACE=true` support in `seed-sort-levels.command.ts` and `seed-sort-levels.ts` while keeping default seeding idempotent; added regression tests in `seed-sort-levels.spec.ts` | Leonardo caught that client-side difficulty holes disappeared when connected to the deployed backend because backend seeds still served uncarved 19-cell boards, and requested updating the backend seeds to remain the single source of truth. Verified with Vitest (`seed-sort-levels.spec.ts`), `oxlint`, `typecheck`, and `nest build`. |
 
 ## Testing harness policy update (2026-11-28)
 
@@ -44,11 +49,37 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Scope: instruction files only; existing tests, production, runner configuration and dependencies are unchanged.
 - Validation: structural readback and template/copy consistency checks; human review and publication remain pending.
 
+## Fit seed safety follow-up
+
+- Human request: apply the same confirmed seed-safety protections used for Sort,
+  without merging, deploying or loading shared data.
+- Production changes remain in the Fit bootstrap command and reuse the existing
+  repository and level-write readiness check. Level data and domain/application
+  production rules are unchanged.
+- Disable implicit index management, reject occupied orders and unconfirmed writes,
+  and confirm concurrent duplicate IDs before treating them as existing levels.
+- Preserve the original four scenarios through focused Mother/Test API stories;
+  use a separate Fit seed runner so future Sort/classroom integration keeps them selected.
+- Observed RED before the production fix: 12 failed and 8 passed targeted assertions.
+  Verification outcomes are reported separately, not inferred from test presence.
+
+## Sort seed safety follow-up
+
+- Human request: apply the confirmed PR #92 review corrections without publishing or merging.
+- Changes: remove implicit index administration; require the existing level-order index;
+  reject occupied orders and unconfirmed replacements; confirm concurrent duplicate IDs.
+- Tests: move the four original seed scenarios into focused Mother/Test API stories;
+  add regression cases and a dedicated runner with disposable MongoDB checks in CI.
+- Evidence: the original command failed six targeted assertions before the production fix;
+  runtime verification results are reported separately rather than inferred from test presence.
+- The original PR's index provisioning is historical behaviour; this follow-up deliberately
+  removes it from the content seed and requires separately reviewed index preparation.
+
 ## Critical Evaluation
 
 - No measured percentage of generated code is available; this record does not estimate one.
 - Human decisions determined the contracts, variant capabilities, acceptance criteria and scope. Generated implementations were checked with automated tests, isolated regression probes and the reviews recorded above.
-- Concrete issues found during verification included sparse or unsafe coordinates, JSON numeric rounding, and a Mongo index that could be listed before it accepted a query hint. Regression cases were used to verify the corresponding corrections.
+- Concrete issues found during verification included sparse or unsafe coordinates, JSON numeric rounding, a Mongo index that could be listed before it accepted a query hint, and missing `progress`/`personal_bests` collections/indexes on fresh databases (caught during live phone integration and resolved in `npm run seed:sort`). Regression cases were used to verify the corresponding corrections.
 - Independent runtime setup was unavailable for the #56 HTTP verifier; local project checks passed, and the native review was approved. That unavailable check is not represented as an independent runtime pass.
 - Review approval is not exhaustive proof. Remaining coverage limits include unhinted leaderboard query-plan selection and a mixed valid/invalid HTTP failure fixture. These were documented as follow-ups, not as verified behavior.
 - This record itself required correction: unsupported percentage estimates, temporary review/diagram states and a hidden #57 comment were replaced by visible, evidence-based entries.
@@ -77,3 +108,51 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - **Request & human approval / scope:** Implement friend invitations and a generic friends leaderboard across all registered game variants (easy to extend via `GameCatalog` and `LeaderboardAudienceRegistry`), plus CORS support for localhost web testing. Spec and design proposal (`Status: PROPOSED`) were reviewed and approved by the human before editing `src/`.
 - **What AI produced:** `Friendship` aggregate (`src/domain/friendship/`), `IFriendshipRepository` port, four friendship use cases (`SendFriendInvitationUseCase`, `RespondFriendInvitationUseCase`, `ListFriendsUseCase`, `RemoveFriendUseCase`), Open/Closed `ILeaderboardAudiencePolicy` strategy + `LeaderboardAudienceRegistry` (`GlobalAudiencePolicy`, `FriendsAudiencePolicy`), `FriendsController` & `MongoFriendshipRepository`, `audience=friends|global` support on `LeaderboardController` & `MongoLeaderboardQuery`, `hexa-relic` registration in `GameCatalog`, configurable CORS in `configure-app.ts`, specs (`UC-012`, `UC-013`), and AAA unit + E2E tests (`test/application/friends*.spec.ts`, `test/friends.e2e-spec.ts`).
 - **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 204 files), `npm test` (`26/26` files, `280/280` tests passing including `layer-boundaries.spec.ts`), and `npm run test:e2e` (`test/leaderboard.e2e-spec.ts` `23/23` + `test/friends.e2e-spec.ts` `2/2` passing against `mongodb-memory-server`).
+## Mongoose security patch (2026-12-09)
+
+- Request: scoped Mongoose update, then explicitly authorized publication and merge after green CI.
+- Tool: Codex. Changed only the Mongoose manifest lower bound and locked package to 9.12.2.
+- Rationale and verification: [change record](docs/ai/change-records/fix__mongoose-security-patch.md).
+
+
+## Authentication concurrency protection (2026-12-09)
+
+- Explicit maintainer request: choose and implement suitable authentication limits, then publish safely.
+- Codex assisted with the HTTP admission wrapper and its regression; no new dependency.
+- Design and verification: [change record](docs/ai/change-records/fix__auth-concurrency-limit.md).
+
+
+## Global authentication window (2026-12-09)
+
+- Authorized follow-up: 30 admitted operations per rolling minute, shared by login and registration.
+- Codex assisted with the bounded adapter window and HTTP regressions; no new dependency.
+- Design and verification: [change record](docs/ai/change-records/fix__auth-global-window.md).
+
+
+## Username authentication windows (2026-12-09)
+
+- Authorized final admission unit: five attempts per validated username and route per rolling minute.
+- Codex assisted with bounded buckets and HTTP regressions, preserving earlier caps and main tests.
+- Design and verification: [change record](docs/ai/change-records/fix__auth-user-window.md).
+
+
+## Backend closeout documentation (2026-12-09)
+
+- Request: complete documentation using existing agreed decisions, without merging test-only work.
+- Codex reconciled hosted API, existing branch settings and the authenticated leaderboard table.
+- Evidence and checks: [change record](docs/ai/change-records/docs__backend-closeout.md).
+
+## Nest CLI development maintenance (2026-12-09)
+
+- Request: split the approved development dependency update into two PRs; preserve production, tests, CI and the diagram.
+- Scope and actual checks: [change record](docs/ai/change-records/fix__dev-cli-security.md).
+
+## MongoMemoryServer development maintenance (2026-12-09)
+
+- Request: split the approved development dependency update into two PRs; preserve production, tests, CI and the diagram.
+- Scope and actual checks: [change record](docs/ai/change-records/fix__test-mongodb-security.md).
+
+## Concise backend README (2026-12-10)
+
+- Request: shorten the README for academic evaluation, keep required examples and diagram placeholders.
+- Scope and checks: [change record](docs/ai/change-records/docs__concise-backend-readme.md).

@@ -7,6 +7,7 @@ import { DomainError } from '../../domain/shared/domain-error.js';
 import { ErrorCode } from '../../domain/shared/error-code.js';
 import type { ErrorResponse, FieldError } from './error-response.js';
 import { RequestValidationError } from './request-validation.error.js';
+import { AuthRateLimitError } from './auth/auth-rate-limit.error.js';
 
 interface HttpError {
   readonly statusCode: number;
@@ -138,6 +139,9 @@ export class HttpErrorFilter implements ExceptionFilter {
       path: request.originalUrl.split('?')[0],
       timestamp: this.clock.now().toISOString(),
     };
+    if (exception instanceof AuthRateLimitError) {
+      response.setHeader('Retry-After', String(exception.retryAfterSeconds));
+    }
     response.status(statusCode).json(body);
   }
 

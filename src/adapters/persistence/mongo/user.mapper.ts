@@ -15,7 +15,7 @@ function toRole(raw: string): Role {
 }
 
 // Data Mapper: translates between the domain User and its stored document.
-// Rebuilding goes through the value objects, so stored data is re-validated.
+// Rebuilding goes through the dataTypes, so stored data is re-validated.
 export const UserMapper = {
   toDomain(doc: UserDocument): User {
     return User.restore(

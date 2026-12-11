@@ -3,7 +3,7 @@ import { User } from '../../domain/user/user.js';
 import { Username } from '../../domain/user/username.js';
 import { AccessToken } from '../ports/token-issuer.js';
 
-// Input of register and login: already valid value objects.
+// Input of register and login: already validated dataTypes.
 export interface Credentials {
   readonly username: Username;
   readonly password: Password;

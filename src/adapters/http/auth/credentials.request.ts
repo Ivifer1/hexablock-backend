@@ -8,7 +8,7 @@ import {
 } from '../request-validation.error.js';
 
 // Validates the body at the edge. The rules are not repeated here: each field
-// is built through its value object, and a rejected field becomes one entry
+// is built through its dataType, and a rejected field becomes one entry
 // of the 400 response.
 export function parseCredentials(body: unknown): Credentials {
   const fields = isRecord(body) ? body : {};

@@ -13,6 +13,7 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import type { IUseCase } from '../../../application/use-case.js';
@@ -39,6 +40,7 @@ import { parseCredentials } from './credentials.request.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { ApiHttpError, jwtSchemeName, schemaRef } from '../openapi.schemas.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { AuthAttemptLimiter } from './auth-attempt-limiter.js';
 
 // Thin controller: parse the input, call one use case, map the result.
 @ApiTags('Authentication')
@@ -52,6 +54,8 @@ export class AuthController {
     private readonly loginUser: IUseCase<Credentials, AuthResult>,
     @Inject(GET_CURRENT_USER_USE_CASE)
     private readonly currentUser: IUseCase<CurrentUserInput, User>,
+    @Inject(AuthAttemptLimiter)
+    private readonly attempts: AuthAttemptLimiter,
   ) {}
 
   // UC-001. POST answers 201 Created by default.
@@ -65,9 +69,27 @@ export class AuthController {
   @ApiHttpError(400, 'Invalid credentials payload or malformed JSON.')
   @ApiHttpError(409, 'Username already taken.')
   @ApiHttpError(413, 'Request body too large.')
+  @ApiResponse({
+    status: 429,
+    description: 'Authentication attempt or concurrency limit reached.',
+    schema: schemaRef('Error'),
+    headers: {
+      'Retry-After': {
+        description: 'Seconds before retrying.',
+        schema: { type: 'integer', minimum: 1 },
+      },
+    },
+  })
   async register(@Body() body: unknown): Promise<AuthResponse> {
-    const result = await this.registerUser.execute(parseCredentials(body));
-    return toAuthResponse(result.user, result.accessToken);
+    const credentials = parseCredentials(body);
+    return this.attempts.run(
+      'register',
+      credentials.username.toString(),
+      async () => {
+        const result = await this.registerUser.execute(credentials);
+        return toAuthResponse(result.user, result.accessToken);
+      },
+    );
   }
 
   // UC-002. Signing in creates nothing, so it answers 200.
@@ -82,9 +104,27 @@ export class AuthController {
   @ApiHttpError(400, 'Invalid credentials payload or malformed JSON.')
   @ApiHttpError(401, 'Invalid credentials.')
   @ApiHttpError(413, 'Request body too large.')
+  @ApiResponse({
+    status: 429,
+    description: 'Authentication attempt or concurrency limit reached.',
+    schema: schemaRef('Error'),
+    headers: {
+      'Retry-After': {
+        description: 'Seconds before retrying.',
+        schema: { type: 'integer', minimum: 1 },
+      },
+    },
+  })
   async login(@Body() body: unknown): Promise<AuthResponse> {
-    const result = await this.loginUser.execute(parseCredentials(body));
-    return toAuthResponse(result.user, result.accessToken);
+    const credentials = parseCredentials(body);
+    return this.attempts.run(
+      'login',
+      credentials.username.toString(),
+      async () => {
+        const result = await this.loginUser.execute(credentials);
+        return toAuthResponse(result.user, result.accessToken);
+      },
+    );
   }
 
   // UC-003. Private route: JwtAuthGuard rejects requests without a valid token.

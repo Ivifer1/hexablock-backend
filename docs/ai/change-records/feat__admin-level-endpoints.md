@@ -25,7 +25,7 @@ guarantee that the database enforces order uniqueness before any write is attemp
 | --- | --- | --- |
 | `AdminLevelsController` | HTTP adapter | Add POST, PUT, and DELETE under the existing levels prefix. Apply both authentication and role guards only to these routes. |
 | `RolesGuard` | HTTP adapter | Reload the authenticated subject with the existing current-user use case; allow only the current stored `Role.Admin`. |
-| `LevelRequestMapper` | Adapters | Decode unknown input to typed level value objects, select the registered variant section, and translate expected validation errors into the existing request format. |
+| `LevelRequestMapper` | Adapters | Decode unknown input to typed level dataTypes, select the registered variant section, and translate expected validation errors into the existing request format. |
 | `CreateLevelUseCase`, `ReplaceLevelUseCase`, `DeleteLevelUseCase` | Application | Validate each command as needed, require write readiness after input is valid, use the existing repository operation, and translate a missing write target into `LevelNotFound`. |
 | `ILevelWriteReadiness` and Mongo adapter | Application port / persistence adapter | Require the actual unfiltered unique compound index `{ gameId: 1, order: 1 }` before a write, without issuing database DDL. |
 | `LevelsModule` / `AuthModule` | Infrastructure | Wire the write-side providers and export the existing authenticated-account lookup; preserve the #31 public controller and read configuration. |

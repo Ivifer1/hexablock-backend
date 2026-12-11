@@ -21,7 +21,7 @@ Use one route, one use case and one collection for all variants. Resolve whether
 
 | Type | Kind | Layer | Responsibility |
 | --- | --- | --- | --- |
-| `Score`, `RankingScope`, `AchievedAt` | Value objects | Domain | Model a valid score, the game with an optional level, and an immutable server time; reuse `UserId`, `GameId`, `LevelId` and `Optional`. |
+| `Score`, `RankingScope`, `AchievedAt` | dataTypes | Domain | Model a valid score, the game with an optional level, and an immutable server time; reuse `UserId`, `GameId`, `LevelId` and `Optional`. |
 | `PersonalBest` | Entity | Domain | Bind one player and ranking to their highest retained score and its achievement time. |
 | `IGameRankingCatalog` | Input-side lookup port | Application | Resolve the ranking mode from a registered game; keep game names out of use-case logic. |
 | `IPersonalBestRepository` | Output port | Application | Atomically retain an attempt and return the confirmed record and whether this operation changed it. |

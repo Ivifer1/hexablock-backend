@@ -10,7 +10,7 @@ Date: 2026-11-12
 - Spec: `docs/specs/level-format.md` (common part, board, validation rules 1–8 of the common part)
 - Requirements: FR-010 (one generic level schema), C-001, C-002 (generic over `gameId`), C-004 (Strategy)
 - Use cases: none yet. The level endpoints (#31, #32) will be the first consumers.
-- Class diagram: tab B1 (`Level`, `BoardDefinition`, `LevelValidator`, `ILevelSectionValidator`, value objects)
+- Class diagram: tab B1 (`Level`, `BoardDefinition`, `LevelValidator`, `ILevelSectionValidator`, dataTypes)
 
 ## Problem
 The backend cannot represent or check a level. Hexa Fit and Hexa Sort levels share a common part that must be
@@ -19,7 +19,7 @@ the professor may change (squares, triangles…).
 
 ## Scope and confirmed decisions
 
-- 2026-11-18: retain value objects and make common code reusable across variants and cell geometries.
+- 2026-11-18: retain dataTypes and make common code reusable across variants and cell geometries.
 - Keep the published level format unchanged: only `hex-axial` is a production topology in this issue.
 - Defer `square` until coordination with the client owner. Remind the user when resuming topology work.
 - Prove geometry independence with a fake topology used only in tests; do not add a production geometry without a consumer.
@@ -29,24 +29,24 @@ the professor may change (squares, triangles…).
 
 | Type | Kind | Layer | Responsibility (one sentence) |
 | --- | --- | --- | --- |
-| `GameId` | value object | domain (`game/game-id.ts`) | Variant id: lowercase letters, digits and `-`. |
-| `SchemaVersion` | value object | domain (`level/`) | Format version; only `1` is accepted. |
-| `LevelId` | value object | domain (`level/`) | `^[a-z0-9-]+$`. |
-| `LevelNumber` | value object | domain (`level/`) | Integer ≥ 1 (`order`). |
-| `LocalizedName` | value object | domain (`level/`) | Non-empty `es` and `en`. |
-| `TopologyId`, `SectionKey`, `Count` | value objects | domain | Typed ids and a non-negative integer. |
-| `RawCoord` | value object | domain (`level/`) | A coordinate as integers; `equals`, `size()`, `translated(by)`. |
-| `BoardDefinition` | value object | domain (`level/`) | Topology id + cells; rejects an empty board and duplicate cells. |
+| `GameId` | dataType | domain (`game/game-id.ts`) | Variant id: lowercase letters, digits and `-`. |
+| `SchemaVersion` | dataType | domain (`level/`) | Format version; only `1` is accepted. |
+| `LevelId` | dataType | domain (`level/`) | `^[a-z0-9-]+$`. |
+| `LevelNumber` | dataType | domain (`level/`) | Integer ≥ 1 (`order`). |
+| `LocalizedName` | dataType | domain (`level/`) | Non-empty `es` and `en`. |
+| `TopologyId`, `SectionKey`, `Count` | dataTypes | domain | Typed ids and a non-negative integer. |
+| `RawCoord` | dataType | domain (`level/`) | A coordinate as integers; `equals`, `size()`, `translated(by)`. |
+| `BoardDefinition` | dataType | domain (`level/`) | Topology id + cells; rejects an empty board and duplicate cells. |
 | `ILevelSection` | interface | domain (`level/`) | `sectionKey(): SectionKey`; implemented by immutable typed variant sections in #29. No raw transport payload in the common level. |
 | `Level` | entity | domain (`level/`) | Common part + one `ILevelSection`; it never names concrete variants. |
 | `IBoardTopology` | interface (Strategy) | domain (`level/topology/`) | `id()`, `coordinateSize()`, `neighbors(coord)`. |
 | `HexAxialTopology` | strategy | domain (`level/topology/`) | Neighbours on `[q, r]`. The only production topology in this issue. |
 | `ILevelSectionValidator` | interface (Strategy) | domain (`level/`) | `sectionKey()`, `validate(level)`; implemented per variant in #29. |
-| `LevelValidator` | domain service | domain (`level/`) | Registers topologies and section validators; applies the common rules. |
+| `LevelValidator` | validation service | domain (`level/`) | Registers topologies and section validators; applies the common rules. |
 | `ErrorCode` | enum (changed) | domain | `InvalidGameId`, `InvalidSchemaVersion`, `InvalidLevelId`, `InvalidLevelOrder`, `InvalidLevelName`, `InvalidCoordinate`, `InvalidBoard`, `UnknownGame`, `WrongLevelSection`, `UnknownTopology`, `BoardNotConnected`, `InvalidTopologyId`, `InvalidSectionKey`, `InvalidCount`. |
 
 Who checks each common rule of `level-format.md`:
-- Rules 1, 2 (format), 4 (≥ 1), 5: the value objects, when they are built.
+- Rules 1, 2 (format), 4 (≥ 1), 5: the dataTypes, when they are built.
 - Rule 7 (non-empty, no duplicates): `BoardDefinition`. Coordinate size: `LevelValidator`, asking the topology.
 - Rules 3, 6, 8: `LevelValidator` (registered `gameId` with the right section, known topology, connected board).
 - "Unique id" (rule 2) and "unique order within `gameId`" (rule 4) need stored levels: they belong to the
@@ -76,7 +76,7 @@ No shared JSON contract change is proposed in this revision. Existing names, fie
 - Everything is in `domain`: plain TypeScript, no imports from outside.
 
 ## SOLID
-- **SRP:** value objects guard one rule each; topologies know geometry; the validator orchestrates.
+- **SRP:** dataTypes guard one rule each; topologies know geometry; the validator orchestrates.
 - **OCP:** a new cell shape is one `IBoardTopology` class and one registration; a new variant is one
   `ILevelSectionValidator` and one registration. `LevelValidator` and `Level` do not change.
 - **LSP:** connectivity tests run against the real hexagonal topology and an alternative fake using a different dimension or neighbour count.
@@ -138,13 +138,13 @@ All validator tests use a fake variant (`fake-game`), so the common validator is
 
 ## Revision history
 
-- 2026-11-18: reconciled the user's decision to defer `square`, preserve value objects and prioritize reuse.
+- 2026-11-18: reconciled the user's decision to defer `square`, preserve dataTypes and prioritize reuse.
   Replaced the proposed opaque section with a typed interface for review; documented content-based registry lookup.
   No source implementation, dependency, contract or approval status was changed.
 
 ## Implementation notes
 
-- Implemented value objects, `Level` / `LevelProperties`, `BoardDefinition`, typed `ILevelSection`,
+- Implemented dataTypes, `Level` / `LevelProperties`, `BoardDefinition`, typed `ILevelSection`,
   `IBoardTopology` / `HexAxialTopology`, and `LevelValidator` entirely inside the domain layer.
 - Reused `DomainError` and extended `ErrorCode` without changing existing members or HTTP mappings.
 - Registrations use typed lists and content equality. Re-registering an equal id replaces the previous entry,
@@ -190,7 +190,7 @@ The user explicitly requested local commits in the historical order: tests, impl
 The first test snapshot is intentionally RED until the implementation commits are applied.
 
 - `c5336c0` — specify the common validation tests and retain the approved proposal.
-- `3b3fd71` — add typed level/board models and value objects.
+- `3b3fd71` — add typed level/board models and dataTypes.
 - `9ab884d` — add registered topology/section strategies and common validation.
 - Final documentation commit — record verification and AI usage; no source changes.
 

@@ -53,7 +53,7 @@ uniqueness rules unchanged. The admin-write work in #32 must deliberately ensure
 - Infrastructure composes the adapters and use cases. The controller calls application use cases, which depend on
   the domain and existing `ILevelRepository`, not on NestJS or Mongoose.
 - Both adapters can consume plain payload encoders; HTTP does not import Mongo or its storage schema.
-- Input primitives and response JSON stay at the adapter boundary. The domain continues to use value objects.
+- Input primitives and response JSON stay at the adapter boundary. The domain continues to use dataTypes.
 
 ## SOLID
 

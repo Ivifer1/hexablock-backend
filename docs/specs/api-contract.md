@@ -56,7 +56,7 @@ Validation errors (`400`) add `details`, one entry per invalid field:
 | `GET` | `/progress/{gameId}` | 🔒 | Progress in one variant |
 | `PUT` | `/progress/{gameId}` | 🔒 | Sync progress in one variant |
 | `POST` | `/scores` | 🔒 | Submit a score |
-| `GET` | `/leaderboard/{gameId}` | | Leaderboard of a variant or a level |
+| `GET` | `/leaderboard/{gameId}` | 🔒 | Leaderboard of a variant or a level |
 | `GET` | `/levels` | | Levels of a variant |
 | `GET` | `/levels/{id}` | | One level |
 | `POST` | `/levels` | 🔑 | Create a level |
@@ -67,6 +67,26 @@ Validation errors (`400`) add `details`, one entry per invalid field:
 
 Users register with a username and a password; there is no email. Passwords are stored hashed, never in plain text.
 Roles: `player` (default) and `admin`. The first admin is created by a setup script, never through the API.
+
+
+### Authentication admission
+
+Login and registration share one in-memory limiter per application instance:
+- At most **5 admitted attempts per validated username and route** in any rolling 60 seconds.
+- At most **30 admitted attempts globally** across both routes in any rolling 60 seconds.
+- At most **2 authentication operations in flight**, until actual work settles even on failure.
+
+Successes and failures count equally. Rejected attempts never extend a window or start a use case.
+Malformed credentials retain `400` and do not start hashing or consume quota. Admission rejection
+returns the standard `429 Too Many Requests` envelope with `Retry-After` in positive whole seconds:
+remaining blocking window time, or a 1-second hint when only concurrency is full. This is not a
+completion promise. Browsers can read the header through CORS; other routes and preflight are unchanged.
+
+Keys use the validated lowercase username, never forwarded IP headers; proxy trust is unchanged.
+The global window also bounds active username buckets to at most 30. Counters reset on restart and
+are not shared across instances. An attacker can exhaust the global quota for everyone; this
+availability tradeoff bounds work on the current instance without a distributed store. Scaling to
+multiple instances requires shared admission control. No new dependency or credential policy is added.
 
 #### `POST /auth/register`
 
@@ -87,12 +107,13 @@ Roles: `player` (default) and `admin`. The first admin is created by a setup scr
 }
 ```
 
-`expiresIn` is in seconds (default 7 days, configurable up to 30 days). Errors: `400`, `409` (username taken).
+`expiresIn` is in seconds (default 7 days, configurable up to 30 days). Errors: `400`, `409` (username taken), `413`, `429` (authentication admission).
 
 #### `POST /auth/login`
 
 Same body as register. `200` with the same response. Errors: `400`, `401` with the message `Invalid credentials`
 whether the username or the password is wrong, so the API does not reveal which usernames exist.
+An admission rejection returns `429` and `Retry-After`; oversized bodies retain `413`.
 
 #### `GET /auth/me` 🔒
 
