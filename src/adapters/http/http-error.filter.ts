@@ -67,6 +67,36 @@ const DOMAIN_ERRORS: Partial<Record<ErrorCode, HttpError>> = {
     error: 'Unauthorized',
     message: 'Authentication required',
   },
+  [ErrorCode.SelfFriendshipNotAllowed]: {
+    statusCode: 400,
+    error: 'Bad Request',
+    message: 'You cannot invite yourself as a friend',
+  },
+  [ErrorCode.UserNotFound]: {
+    statusCode: 404,
+    error: 'Not Found',
+    message: 'User not found',
+  },
+  [ErrorCode.FriendshipNotFound]: {
+    statusCode: 404,
+    error: 'Not Found',
+    message: 'Friendship not found',
+  },
+  [ErrorCode.FriendshipAlreadyExists]: {
+    statusCode: 409,
+    error: 'Conflict',
+    message: 'Friendship or invitation already exists',
+  },
+  [ErrorCode.FriendshipAlreadyAccepted]: {
+    statusCode: 409,
+    error: 'Conflict',
+    message: 'Friendship invitation is already accepted',
+  },
+  [ErrorCode.FriendshipActionForbidden]: {
+    statusCode: 403,
+    error: 'Forbidden',
+    message: 'Not allowed to perform this friendship action',
+  },
 };
 
 // A code without an entry is a bug on our side: answer 500 without details.

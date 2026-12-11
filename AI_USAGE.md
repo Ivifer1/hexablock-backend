@@ -101,6 +101,13 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 186 files), and `npm test` (`24/24` files, `266/266` tests passing, including `layer-boundaries.spec.ts`).
 
 
+## Friends Invitations & Generic Friends Leaderboard (2026-12-10)
+
+- **Branch:** `feat/friends-leaderboard` (change record: `docs/ai/change-records/feat__friends-leaderboard.md`).
+- **Tool & model:** Antigravity (Gemini 4 Neon).
+- **Request & human approval / scope:** Implement friend invitations and a generic friends leaderboard across all registered game variants (easy to extend via `GameCatalog` and `LeaderboardAudienceRegistry`), plus CORS support for localhost web testing. Spec and design proposal (`Status: PROPOSED`) were reviewed and approved by the human before editing `src/`.
+- **What AI produced:** `Friendship` aggregate (`src/domain/friendship/`), `IFriendshipRepository` port, four friendship use cases (`SendFriendInvitationUseCase`, `RespondFriendInvitationUseCase`, `ListFriendsUseCase`, `RemoveFriendUseCase`), Open/Closed `ILeaderboardAudiencePolicy` strategy + `LeaderboardAudienceRegistry` (`GlobalAudiencePolicy`, `FriendsAudiencePolicy`), `FriendsController` & `MongoFriendshipRepository`, `audience=friends|global` support on `LeaderboardController` & `MongoLeaderboardQuery`, `hexa-relic` registration in `GameCatalog`, configurable CORS in `configure-app.ts`, specs (`UC-012`, `UC-013`), and AAA unit + E2E tests (`test/application/friends*.spec.ts`, `test/friends.e2e-spec.ts`).
+- **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 204 files), `npm test` (`26/26` files, `280/280` tests passing including `layer-boundaries.spec.ts`), and `npm run test:e2e` (`test/leaderboard.e2e-spec.ts` `23/23` + `test/friends.e2e-spec.ts` `2/2` passing against `mongodb-memory-server`).
 ## Mongoose security patch (2026-12-09)
 
 - Request: scoped Mongoose update, then explicitly authorized publication and merge after green CI.

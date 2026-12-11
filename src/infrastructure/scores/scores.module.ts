@@ -1,5 +1,5 @@
-import { Module } from '@nestjs/common';
-import { getModelToken, MongooseModule } from '@nestjs/mongoose';
+import { Module, type OnModuleInit } from '@nestjs/common';
+import { getModelToken, InjectModel, MongooseModule } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { ScoresController } from '../../adapters/http/scores/scores.controller.js';
 import { ScoreRequestMapper } from '../../adapters/http/scores/score-request.mapper.js';
@@ -62,4 +62,13 @@ export const PERSONAL_BEST_REPOSITORY = Symbol('IPersonalBestRepository');
     },
   ],
 })
-export class ScoresModule {}
+export class ScoresModule implements OnModuleInit {
+  constructor(
+    @InjectModel(PERSONAL_BEST_MODEL)
+    private readonly personalBestModel: Model<PersonalBestDocument>,
+  ) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.personalBestModel.createIndexes();
+  }
+}
