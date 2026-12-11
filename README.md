@@ -4,13 +4,20 @@
 [![Tests](https://img.shields.io/badge/tests-business%20%7C%20architecture%20%7C%20integration-blue)](#tests)
 [![License](https://img.shields.io/badge/license-Academic%20project-lightgrey)](#license)
 
-REST API for HexaBlock Suite. It manages player accounts, saved progress, personal bests, leaderboards and level definitions.
+REST API for HexaBlock Suite. It manages player accounts, saved progress, personal bests and level definitions. The backend also exposes an authenticated ranking endpoint; this does not imply a ranking screen in the mobile app.
 
 **Stack:** Node.js 24 · TypeScript · NestJS · MongoDB · Mongoose
 
 ## Architecture
 
-The backend follows Clean Architecture. Dependencies point inward: infrastructure → adapters → application → domain.
+The backend follows Clean Architecture. Inner layers do not depend on outer layers.
+
+| Layer | Responsibility |
+| --- | --- |
+| Domain | Business models, dataTypes and rules. |
+| Application | Use cases and ports. |
+| Adapters | HTTP mapping and implementations of external-service ports. |
+| Infrastructure | NestJS startup, configuration and dependency wiring. |
 
 <!-- Architecture diagram: add the exported diagram here. -->
 
@@ -81,7 +88,15 @@ npm run typecheck
 npm run build
 ```
 
-Business tests use Object Mother → Test API → Given/When/Then stories with in-memory doubles and no database or network. Separate suites check architecture boundaries, HTTP/progress integration with disposable MongoDB, and Fit/Sort seeds. See the [testing guide](test/support/README.md). Integration tests may download a MongoDB binary; they do not use the production database.
+Business tests use in-memory doubles, with no database or network.
+
+| Test component | Responsibility |
+| --- | --- |
+| Object Mother | Supplies named business examples. |
+| Test API | Constructs the subject, performs actions and exposes results. |
+| Given / When / Then | Expresses the scenario and verifies the expected behavior. |
+
+Separate suites check architecture boundaries, HTTP/progress integration with disposable MongoDB, and Fit/Sort seeds. See the [testing guide](test/support/README.md). Integration tests may download a MongoDB binary; they do not use the production database.
 
 ## AI usage
 

@@ -156,3 +156,9 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 
 - Request: shorten the README for academic evaluation, keep required examples and diagram placeholders.
 - Scope and checks: [change record](docs/ai/change-records/docs__concise-backend-readme.md).
+
+## README presentation follow-up (2026-12-10)
+
+- Request: distinguish the backend ranking endpoint from mobile UI and replace arrow chains with formatted tables.
+- Scope: README wording and presentation only; diagram placeholders preserved.
+- Checks: readback, local Markdown links and git diff --check; no functional tests for passive documentation.
