@@ -14,10 +14,14 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
+import { LeaderboardAudienceError } from '../../../application/leaderboard/leaderboard-audience.js';
+import type { AuthUser } from '../../../application/ports/token-issuer.js';
+import { UserId } from '../../../domain/user/user-id.js';
 import {
   QueryLeaderboardUseCase,
   LeaderboardScopeError,
 } from '../../../application/use-cases/query-leaderboard.use-case.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { ApiHttpError, jwtSchemeName } from '../openapi.schemas.js';
 import { RequestValidationError } from '../request-validation.error.js';
@@ -76,6 +80,12 @@ export class LeaderboardController {
     required: false,
     schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
   })
+  @ApiQuery({
+    name: 'audience',
+    required: false,
+    schema: { type: 'string', enum: ['global', 'friends'], default: 'global' },
+    description: 'Filter ranking by global players or accepted friends + self.',
+  })
   @ApiOkResponse({
     description: 'Ordered personal bests with shared competition ranks.',
     schema: {
@@ -96,13 +106,16 @@ export class LeaderboardController {
     },
   })
   async get(
+    @CurrentUser() user: AuthUser,
     @Param('gameId') game: string,
     @Query() query: Record<string, unknown>,
   ) {
     try {
-      const result = await this.ranking.execute(
-        this.input.toInput(game, query),
-      );
+      const parsed = this.input.toInput(game, query);
+      const result = await this.ranking.execute({
+        ...parsed,
+        requesterId: UserId.of(user.id),
+      });
       return {
         gameId: result.scope.gameId.toString(),
         ...(result.scope.levelId.isPresent()
@@ -119,6 +132,10 @@ export class LeaderboardController {
       if (error instanceof LeaderboardScopeError)
         throw new RequestValidationError([
           { field: 'levelId', message: error.message },
+        ]);
+      if (error instanceof LeaderboardAudienceError)
+        throw new RequestValidationError([
+          { field: 'audience', message: error.message },
         ]);
       throw error;
     }

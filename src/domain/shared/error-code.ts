@@ -33,4 +33,11 @@ export enum ErrorCode {
   LevelNotFound = 'LEVEL_NOT_FOUND',
   LevelIdTaken = 'LEVEL_ID_TAKEN',
   LevelOrderTaken = 'LEVEL_ORDER_TAKEN',
+  InvalidFriendshipId = 'INVALID_FRIENDSHIP_ID',
+  SelfFriendshipNotAllowed = 'SELF_FRIENDSHIP_NOT_ALLOWED',
+  UserNotFound = 'USER_NOT_FOUND',
+  FriendshipNotFound = 'FRIENDSHIP_NOT_FOUND',
+  FriendshipAlreadyExists = 'FRIENDSHIP_ALREADY_EXISTS',
+  FriendshipAlreadyAccepted = 'FRIENDSHIP_ALREADY_ACCEPTED',
+  FriendshipActionForbidden = 'FRIENDSHIP_ACTION_FORBIDDEN',
 }

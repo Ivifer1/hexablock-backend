@@ -91,6 +91,12 @@ import {
     },
   ],
   // Other modules protect their 🔒 routes with the same guard.
-  exports: [JwtAuthGuard, JwtTokenIssuer, GET_CURRENT_USER_USE_CASE, CLOCK],
+  exports: [
+    JwtAuthGuard,
+    JwtTokenIssuer,
+    GET_CURRENT_USER_USE_CASE,
+    CLOCK,
+    USER_REPOSITORY,
+  ],
 })
 export class AuthModule {}
