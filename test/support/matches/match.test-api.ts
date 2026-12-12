@@ -11,6 +11,7 @@ export class MatchTestAPI {
   private match = MatchMother.waiting();
   private time = MatchMother.instant();
   private finalScore!: { player: Player; total: number };
+  private anaSubmittedScore!: number;
   private error: unknown;
 
   givenBothReady() {
@@ -33,8 +34,41 @@ export class MatchTestAPI {
     return this.givenTime(182999);
   }
 
+  givenMatchIsAboutToEnd() {
+    return this.givenLastMillisecond();
+  }
+
+  givenMatchIsUnderway() {
+    return this.givenTime(4000);
+  }
+
+  givenCountdownIsStillRunning() {
+    return this.givenTime(2999);
+  }
+
+  givenTheMatchTimeHasExpired() {
+    return this.givenDeadline();
+  }
+
   givenScores(ana: number, luis: number) {
     return this.givenReport('ana', 1, ana).givenReport('luis', 1, luis);
+  }
+
+  givenAnaHasAcceptedScore(score: number) {
+    return this.givenReport('ana', 1, score).givenReport('ana', 2, score);
+  }
+
+  givenLuisHasAcceptedScore(score: number) {
+    return this.givenReport('luis', 1, score).givenReport('luis', 2, score);
+  }
+
+  givenAnaHasNoMovesWithScore(score: number) {
+    return this.givenReport('ana', 1, score).givenReport('ana', 2, score, true);
+  }
+
+  givenAnaWillSubmitScore(score: number) {
+    this.anaSubmittedScore = score;
+    return this;
   }
 
   givenNoMovesLeft(player: Player, total: number) {
@@ -75,14 +109,39 @@ export class MatchTestAPI {
     return this;
   }
 
+  whenAnaReportsAnOlderResult() {
+    return this.whenReporting('ana', 1, this.anaSubmittedScore);
+  }
+
+  whenAnaReusesTheSameResult() {
+    return this.whenReporting('ana', 2, this.anaSubmittedScore);
+  }
+
+  whenAnaSubmitsScore() {
+    const previous = this.match.player(UserId.of('ana')).sequence.toNumber();
+    return this.whenReporting('ana', previous + 1, this.anaSubmittedScore);
+  }
+
+  whenAnaSubmitsScoreAfterUndo() {
+    return this.whenAnaSubmitsScore();
+  }
+
   whenSettled() {
     this.match = this.match.settle(this.time);
     return this;
   }
 
+  whenTimeRunsOut() {
+    return this.whenSettled();
+  }
+
   whenAbandoning(name: Player) {
     this.match = this.match.abandon(UserId.of(name), this.time);
     return this;
+  }
+
+  whenAnaAbandonsTheMatch() {
+    return this.whenAbandoning('ana');
   }
 
   thenScores(first: number, second: number) {
@@ -98,6 +157,11 @@ export class MatchTestAPI {
     expect(this.error).toBeInstanceOf(DomainError);
     expect(this.error).toMatchObject({ code: ErrorCode.MatchConflict });
     expect(this.match.players[0].score.toNumber()).toBe(score);
+  }
+
+  thenAnaKeepsAcceptedScore(score: number) {
+    this.thenConflictWithTotal(score);
+    return this;
   }
 
   thenPlaying() {

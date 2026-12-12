@@ -2,10 +2,13 @@ import { describe, it } from 'vitest';
 import { MatchTestAPI } from '../../support/matches/match.test-api.js';
 
 describe('Three-minute match', () => {
-  it('should_accept_a_lower_total_when_undo_advances_sequence', () => {
-    const api = new MatchTestAPI().givenBothReady().givenReport('ana', 1, 90);
+  it('should_accept_a_lower_score_when_ana_undoes_a_move', () => {
+    const api = new MatchTestAPI()
+      .givenBothReady()
+      .givenAnaHasAcceptedScore(90)
+      .givenAnaWillSubmitScore(80);
 
-    api.whenReporting('ana', 2, 80);
+    api.whenAnaSubmitsScoreAfterUndo();
 
     api.thenScores(80, 0).thenPlaying();
   });
@@ -13,7 +16,7 @@ describe('Three-minute match', () => {
   it('should_award_luis_immediately_when_ana_runs_out_of_moves_while_ahead', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
-      .givenReport('luis', 1, 85)
+      .givenLuisHasAcceptedScore(85)
       .givenNoMovesLeft('ana', 90);
 
     api.whenReportingFinalScore();
@@ -83,7 +86,7 @@ describe('Three-minute match', () => {
   it('should_award_ana_when_luis_runs_out_of_moves_with_equal_scores', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
-      .givenReport('ana', 1, 90)
+      .givenAnaHasAcceptedScore(90)
       .givenNoMovesLeft('luis', 90);
 
     api.whenReportingFinalScore();
@@ -119,11 +122,11 @@ describe('Three-minute match', () => {
   it('should_award_the_higher_score_when_both_players_reach_the_deadline', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
-      .givenLastMillisecond()
+      .givenMatchIsAboutToEnd()
       .givenScores(90, 85)
-      .givenDeadline();
+      .givenTheMatchTimeHasExpired();
 
-    api.whenSettled();
+    api.whenTimeRunsOut();
 
     api.thenScores(90, 85).thenWinner('ana');
   });
@@ -131,11 +134,11 @@ describe('Three-minute match', () => {
   it('should_award_luis_when_he_leads_at_the_deadline', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
-      .givenLastMillisecond()
+      .givenMatchIsAboutToEnd()
       .givenScores(2, 50)
-      .givenDeadline();
+      .givenTheMatchTimeHasExpired();
 
-    api.whenSettled();
+    api.whenTimeRunsOut();
 
     api.thenScores(2, 50).thenWinner('luis');
   });
@@ -143,11 +146,11 @@ describe('Three-minute match', () => {
   it('should_draw_when_final_scores_are_equal', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
-      .givenLastMillisecond()
+      .givenMatchIsAboutToEnd()
       .givenScores(45, 45)
-      .givenDeadline();
+      .givenTheMatchTimeHasExpired();
 
-    api.whenSettled();
+    api.whenTimeRunsOut();
 
     api.thenScores(45, 45).thenDraw();
   });
@@ -155,59 +158,77 @@ describe('Three-minute match', () => {
   it('should_award_opponent_when_leader_abandons', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
-      .givenReport('ana', 1, 90)
-      .givenReport('luis', 1, 10)
-      .givenTime(4000);
+      .givenScores(90, 10)
+      .givenMatchIsUnderway();
 
-    api.whenAbandoning('ana');
+    api.whenAnaAbandonsTheMatch();
 
     api.thenScores(90, 10).thenWinner('luis');
   });
 
-  it('should_accept_last_score_when_one_millisecond_remains', () => {
-    const api = new MatchTestAPI().givenBothReady().givenLastMillisecond();
+  it('should_accept_a_score_just_before_the_match_ends', () => {
+    const api = new MatchTestAPI()
+      .givenBothReady()
+      .givenMatchIsAboutToEnd()
+      .givenAnaWillSubmitScore(90);
 
-    api.whenReporting('ana', 1, 90);
+    api.whenAnaSubmitsScore();
 
     api.thenScores(90, 0).thenPlaying();
   });
 
-  it('should_refuse_score_when_countdown_has_not_finished', () => {
-    const api = new MatchTestAPI().givenBothReady().givenTime(2999);
+  it('should_keep_the_current_score_while_the_countdown_is_running', () => {
+    const api = new MatchTestAPI()
+      .givenBothReady()
+      .givenCountdownIsStillRunning()
+      .givenAnaWillSubmitScore(90);
 
-    api.whenReporting('ana', 1, 90);
+    api.whenAnaSubmitsScore();
 
-    api.thenConflictWithTotal(0);
+    api.thenAnaKeepsAcceptedScore(0);
   });
 
   it('should_keep_previous_total_when_report_arrives_at_deadline', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
-      .givenReport('ana', 1, 45)
-      .givenTime(183000);
+      .givenAnaHasAcceptedScore(45)
+      .givenTheMatchTimeHasExpired()
+      .givenAnaWillSubmitScore(90);
 
-    api.whenReporting('ana', 2, 90);
+    api.whenAnaSubmitsScore();
 
-    api.thenConflictWithTotal(45);
+    api.thenAnaKeepsAcceptedScore(45);
   });
 
   it('should_refuse_reopening_when_a_player_without_moves_submits_again', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
-      .givenReport('ana', 1, 45, true);
+      .givenAnaHasNoMovesWithScore(45)
+      .givenAnaWillSubmitScore(90);
 
-    api.whenReporting('ana', 2, 90);
+    api.whenAnaSubmitsScore();
 
-    api.thenConflictWithTotal(45);
+    api.thenAnaKeepsAcceptedScore(45);
   });
-  it.each([1, 2])(
-    'should_reject_changes_when_sequence_is_stale_or_reused_%i',
-    (sequence) => {
-      const api = new MatchTestAPI().givenBothReady().givenReport('ana', 2, 45);
+  it('should_keep_the_accepted_score_when_an_older_result_arrives', () => {
+    const api = new MatchTestAPI()
+      .givenBothReady()
+      .givenAnaHasAcceptedScore(45)
+      .givenAnaWillSubmitScore(90);
 
-      api.whenReporting('ana', sequence, 90);
+    api.whenAnaReportsAnOlderResult();
 
-      api.thenConflictWithTotal(45);
-    },
-  );
+    api.thenAnaKeepsAcceptedScore(45);
+  });
+
+  it('should_keep_the_accepted_score_when_the_same_result_is_reused', () => {
+    const api = new MatchTestAPI()
+      .givenBothReady()
+      .givenAnaHasAcceptedScore(45)
+      .givenAnaWillSubmitScore(90);
+
+    api.whenAnaReusesTheSameResult();
+
+    api.thenAnaKeepsAcceptedScore(45);
+  });
 });
