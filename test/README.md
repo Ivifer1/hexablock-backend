@@ -8,7 +8,7 @@ Links describe test intent, not a claim of complete coverage or a new successful
 
 | Command | Scope |
 | --- | --- |
-| `npm test` | Domain and application unit scenarios. |
+| `npm test` | Domain, application and separate technical scenarios. |
 | `npm run test:architecture` | Import dependency checks between layers. |
 | `npm run test:integration` | HTTP and persistence integration, including the authentication and friends E2E files listed below. |
 | `npm run test:seed` | Sort seed unit and disposable-MongoDB scenarios. |
@@ -16,7 +16,7 @@ Links describe test intent, not a claim of complete coverage or a new successful
 | `npm run typecheck` | TypeScript checks. |
 | `npm run lint` | Source and test lint checks. |
 
-`npm test` does not select architecture, integration or seed suites. Integration and seed persistence
+`npm test` selects domain, application and technical suites, but not architecture, integration or seed suites. Integration and seed persistence
 checks use disposable MongoDB, not a deployed server or real player data. See the
 [integration setup guide](integration/README.md) and [test support guide](support/README.md).
 Read a scenario before its subject-specific Testing API and Object Mother.
@@ -25,24 +25,20 @@ Read a scenario before its subject-specific Testing API and Object Mother.
 
 | Subject | Test file | Observable rules |
 | --- | --- | --- |
-| Levels | [level-domain.spec.ts](domain/level/level-domain.spec.ts) | Level ordering and board coordinates. |
-| Fit definitions | [hexa-fit-section.spec.ts](domain/level/hexa-fit-section.spec.ts) | Board and piece compatibility. |
-| Sort definitions | [hexa-sort-section.spec.ts](domain/level/hexa-sort-section.spec.ts) | Valid Sort sections and seeds. |
-| Level strategies | [level-section-registry.spec.ts](domain/level/level-section-registry.spec.ts) | Registered section strategies. |
 | Progress | [progress.spec.ts](domain/progress/progress.spec.ts) | Initial state, per-level progress and star bounds. |
-| Personal best | [personal-best.spec.ts](domain/score/personal-best.spec.ts) | Retained maximum score and achievement date. |
+| Personal best | [personal-best.spec.ts](domain/scores/personal-best.spec.ts) | Retained maximum score and achievement date. |
 | Online matches | [match.spec.ts](domain/matches/match.spec.ts) | Timing, results, sequenced reports and board snapshots. |
 
 ## Application
 
 | Subject | Test file | Observable rules |
 | --- | --- | --- |
-| Progress | [player-progress.use-cases.spec.ts](application/player-progress.use-cases.spec.ts) | Read, list and synchronize player progress. |
-| Public levels | [public-levels.use-cases.spec.ts](application/public-levels.use-cases.spec.ts) | Read definitions and filter by game. |
-| Level management | [manage-levels.use-cases.spec.ts](application/manage-levels.use-cases.spec.ts) | Create and replace definitions; missing levels. |
-| Score submission | [submit-score.use-case.spec.ts](application/submit-score.use-case.spec.ts) | Submit scores by game or level. |
-| Leaderboard scope | [query-leaderboard.use-case.spec.ts](application/query-leaderboard.use-case.spec.ts) | Select scope; reject unknown games. |
-| Leaderboard positions | [get-leaderboard.use-case.spec.ts](application/get-leaderboard.use-case.spec.ts) | Ranks, ties and limits. |
+| Progress | [player-progress.use-cases.spec.ts](application/progress/player-progress.use-cases.spec.ts) | Read, list and synchronize player progress. |
+| Public levels | [public-levels.use-cases.spec.ts](application/levels/public-levels.use-cases.spec.ts) | Read definitions and filter by game. |
+| Level management | [manage-levels.use-cases.spec.ts](application/levels/manage-levels.use-cases.spec.ts) | Create and replace definitions; missing levels. |
+| Score submission | [submit-score.use-case.spec.ts](application/scores/submit-score.use-case.spec.ts) | Submit scores by game or level. |
+| Leaderboard scope | [query-leaderboard.use-case.spec.ts](application/leaderboard/query-leaderboard.use-case.spec.ts) | Select scope; reject unknown games. |
+| Leaderboard positions | [get-leaderboard.use-case.spec.ts](application/leaderboard/get-leaderboard.use-case.spec.ts) | Ranks, ties and limits. |
 | Friendships | [friends.use-cases.spec.ts](application/friends.use-cases.spec.ts) | Invitations and access restrictions. |
 | Friends leaderboard | [friends-leaderboard.use-case.spec.ts](application/friends-leaderboard.use-case.spec.ts) | Global or accepted-friend audience. |
 | Online admission | [create-match.spec.ts](application/matches/create-match.spec.ts) | Accepted friendships and eligible games. |
@@ -64,6 +60,15 @@ Read a scenario before its subject-specific Testing API and Object Mother.
 | [friends.e2e-spec.ts](friends.e2e-spec.ts) | Invitations, acceptance, audience and authenticated access. |
 
 The last two E2E files live directly under `test/`, but are selected by the integration runner.
+
+## Technical contracts and values
+
+| Subject | Test file | Observable contract |
+| --- | --- | --- |
+| Levels | [level-domain.spec.ts](technical/domain-values/level-domain.spec.ts) | Level ordering and board coordinates. |
+| Fit definitions | [hexa-fit-section.spec.ts](technical/contracts/hexa-fit-section.spec.ts) | Board and piece compatibility. |
+| Sort definitions | [hexa-sort-section.spec.ts](technical/domain-values/hexa-sort-section.spec.ts) | Valid Sort sections and seeds. |
+| Level strategies | [level-section-registry.spec.ts](technical/contracts/level-section-registry.spec.ts) | Registered section strategies. |
 
 ## Architecture and seeds
 

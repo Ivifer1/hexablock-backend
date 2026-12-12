@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QueryRankingTestAPI } from '../support/leaderboard/query-ranking.test-api.js';
+import { QueryRankingTestAPI } from '../../support/leaderboard/query-ranking.test-api.js';
 
 describe('UC-011 Select a ranking scope', () => {
   it('should_read_the_variant_ranking_when_the_game_ranks_globally', async () => {

@@ -1,4 +1,4 @@
-import { ProgressTestAPI } from '../../support/progress/progress-test-api.js';
+import { ProgressTestAPI } from '../../support/progress/progress.test-api.js';
 
 describe('Progress rules (UC-008)', () => {
   it('should_start_with_zero_when_a_score_progress_record_is_created', () => {

@@ -8,7 +8,7 @@ import { UserId } from '../../../src/domain/user/user-id.js';
 import type { ProgressInput } from '../../../src/application/ports/progress-repository.js';
 import type { ProgressView } from '../../../src/application/progress/progress-view.js';
 import { SectionKey } from '../../../src/domain/level/section-key.js';
-import { levelFrom } from '../../domain/level/level-fixture.js';
+import { levelFrom } from '../levels/level-fixture.js';
 
 export interface LevelProgressExample {
   id: string;

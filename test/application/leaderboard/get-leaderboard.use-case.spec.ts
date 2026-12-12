@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RankingTestAPI } from '../support/leaderboard/ranking.test-api.js';
+import { RankingTestAPI } from '../../support/leaderboard/ranking.test-api.js';
 
 describe('UC-011 Assign ranking positions', () => {
   it('should_share_rank_and_skip_occupied_places_when_score_and_time_are_tied', async () => {

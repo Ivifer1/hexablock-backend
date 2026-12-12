@@ -1,4 +1,4 @@
-import { SubmitScoreTestAPI } from '../support/scores/submit-score.test-api.js';
+import { SubmitScoreTestAPI } from '../../support/scores/submit-score.test-api.js';
 
 describe('UC-010 Submit score application rules', () => {
   it('should_submit_a_game_scope_when_the_game_has_a_global_ranking', async () => {

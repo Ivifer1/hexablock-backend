@@ -8,7 +8,7 @@ import { Optional } from '../../../src/domain/shared/optional.js';
 import { ErrorCode } from '../../../src/domain/shared/error-code.js';
 import type { Match } from '../../../src/domain/matches/match.js';
 import { InMemoryFriendshipRepository } from '../friends-test-api.js';
-import { LevelOperationsMother } from '../level-operations/level-operations.mother.js';
+import { LevelOperationsMother } from '../levels/level-operations.mother.js';
 import { MatchMother } from './match.mother.js';
 
 export class AdmissionTestAPI {

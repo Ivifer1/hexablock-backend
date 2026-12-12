@@ -7,7 +7,7 @@ import {
 import { Count } from '../../../src/domain/shared/count.js';
 import { RawCoord } from '../../../src/domain/level/raw-coord.js';
 import { SectionKey } from '../../../src/domain/level/section-key.js';
-import { levelFrom, sparse } from '../../domain/level/level-fixture.js';
+import { levelFrom, sparse } from './level-fixture.js';
 import { LevelMother } from './level.mother.js';
 import {
   LineTopology,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LevelOperationsTestAPI } from '../support/level-operations/level-operations.test-api.js';
+import { LevelOperationsTestAPI } from '../../support/levels/level-operations.test-api.js';
 
 describe('UC-004 Read level definitions', () => {
   it('should_reject_without_reading_when_the_game_does_not_support_levels', async () => {

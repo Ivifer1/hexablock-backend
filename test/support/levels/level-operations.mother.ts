@@ -1,6 +1,6 @@
 import type { Level } from '../../../src/domain/level/level.js';
 import { SectionKey } from '../../../src/domain/level/section-key.js';
-import { levelFrom } from '../../domain/level/level-fixture.js';
+import { levelFrom } from './level-fixture.js';
 
 export class LevelOperationsMother {
   static firstFitLevel(): Level {

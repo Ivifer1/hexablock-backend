@@ -1,6 +1,6 @@
 import { Progress } from '../../../src/domain/progress/progress.js';
 import { DomainError } from '../../../src/domain/shared/domain-error.js';
-import { ProgressMother, progressValues } from './progress-mother.js';
+import { ProgressMother, progressValues } from './progress.mother.js';
 
 export class ProgressTestAPI {
   private current = ProgressMother.emptyLevels();

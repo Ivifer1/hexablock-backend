@@ -12,7 +12,7 @@ import type { IBoardTopology } from '../../../src/domain/level/topology/board-to
 import { HexAxialTopology } from '../../../src/domain/level/topology/hex-axial-topology.js';
 import { HexaFitSectionValidator } from '../../../src/domain/level/fit/hexa-fit-section-validator.js';
 import { HexaSortSectionValidator } from '../../../src/domain/level/sort/hexa-sort-section-validator.js';
-import { levelFrom } from '../../domain/level/level-fixture.js';
+import { levelFrom } from './level-fixture.js';
 import { LevelMother } from './level.mother.js';
 import { observeLevelAction, type LevelOutcome } from './level-observation.js';
 
