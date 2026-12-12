@@ -156,3 +156,13 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 
 - Request: shorten the README for academic evaluation, keep required examples and diagram placeholders.
 - Scope and checks: [change record](docs/ai/change-records/docs__concise-backend-readme.md).
+
+## Timed matches between friends (2026-12-11)
+
+- Request: add a three-minute online Hexa Sort competition with independent boards,
+  identical starting conditions, retained terminal scores, ties and abandonment.
+- Codex assisted with the design, match rules, HTTP and MongoDB adapters, OpenAPI,
+  behavior tests and local checks. The human confirmed the rules and approved the design.
+- The server accepts reported totals and does not validate moves. Neither personal
+  records nor the friends leaderboard store these results.
+- Scope and checks: [change record](docs/ai/change-records/feat__sort-online-match.md).
