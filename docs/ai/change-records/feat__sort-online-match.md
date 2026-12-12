@@ -167,6 +167,10 @@ adapters. The second delivery adds those adapters, wiring and integration tests.
 The verification entries below describe the historical complete implementation;
 they are not proof that either delivery slice has been checked independently.
 
+This second delivery completes HTTP, MongoDB, composition and integration
+coverage. Local checks for the first slice passed 282 tests, type checking,
+lint and build. Checks for this second slice are recorded in its PR.
+
 ## Verification
 
 ### Immediate loss correction (2026-12-12)

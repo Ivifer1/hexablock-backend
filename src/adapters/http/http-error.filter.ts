@@ -17,6 +17,21 @@ interface HttpError {
 
 // One entry per error code that reaches HTTP. A new code is a new entry.
 const DOMAIN_ERRORS: Partial<Record<ErrorCode, HttpError>> = {
+  [ErrorCode.MatchForbidden]: {
+    statusCode: 403,
+    error: 'Forbidden',
+    message: 'An accepted friendship is required',
+  },
+  [ErrorCode.MatchNotFound]: {
+    statusCode: 404,
+    error: 'Not Found',
+    message: 'Match not found',
+  },
+  [ErrorCode.MatchConflict]: {
+    statusCode: 409,
+    error: 'Conflict',
+    message: 'Match update conflicts with the current state',
+  },
   [ErrorCode.AdministratorRoleRequired]: {
     statusCode: 403,
     error: 'Forbidden',
