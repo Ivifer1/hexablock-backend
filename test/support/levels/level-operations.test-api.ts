@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import type { ILevelRepository } from '../../../src/application/ports/level-repository.js';
 import { CreateLevelUseCase } from '../../../src/application/use-cases/create-level.use-case.js';
 import { DeleteLevelUseCase } from '../../../src/application/use-cases/delete-level.use-case.js';
@@ -16,6 +17,7 @@ import { LevelOperationsMother } from './level-operations.mother.js';
 class InMemoryLevels implements ILevelRepository {
   readonly records = new Map<string, Level>();
   readAttempted = false;
+  requestedGame: string | null = null;
   unavailable = false;
 
   private assertReadable(): void {
@@ -25,6 +27,7 @@ class InMemoryLevels implements ILevelRepository {
 
   async list(gameId: GameId): Promise<readonly Level[]> {
     this.assertReadable();
+    this.requestedGame = gameId.toString();
     return [...this.records.values()].filter((level) =>
       level.gameId.equals(gameId),
     );
@@ -68,13 +71,34 @@ export class LevelOperationsTestAPI {
   private failure: unknown;
   private succeeded = false;
 
+  private hasExistingLevels = false;
+  private requestedGame = 'hexa-fit';
+  private requestedLevel = 'fit-001';
+
   givenExistingLevels(): this {
+    this.hasExistingLevels = true;
+    return this;
+  }
+  givenAGameWithoutLevels(): this {
+    this.requestedGame = 'hexa-lines';
+    return this;
+  }
+  givenTheLevelDoesNotExist(): this {
+    this.hasExistingLevels = false;
+    return this;
+  }
+  givenANewLevel(): this {
+    this.hasExistingLevels = false;
+    return this;
+  }
+  private prepareLevels(): void {
+    if (!this.hasExistingLevels) return;
     for (const level of [
       LevelOperationsMother.firstFitLevel(),
       LevelOperationsMother.sortLevel(),
-    ])
+    ]) {
       this.repository.records.set(level.id.toString(), level);
-    return this;
+    }
   }
 
   givenUnavailableReads(): this {
@@ -82,7 +106,7 @@ export class LevelOperationsTestAPI {
     return this;
   }
 
-  async whenLevelsAreListed(gameId = 'hexa-fit'): Promise<void> {
+  async whenLevelsAreListed(): Promise<void> {
     await this.capture(async () => {
       const validator = new LevelValidator();
       validator.registerSection(
@@ -92,15 +116,15 @@ export class LevelOperationsTestAPI {
       const levels = await new ListLevelsUseCase(
         this.repository,
         validator,
-      ).execute(GameId.of(gameId));
+      ).execute(GameId.of(this.requestedGame));
       this.result = levels.map(snapshot);
     });
   }
 
-  async whenLevelIsRead(id = 'fit-001'): Promise<void> {
+  async whenLevelIsRead(): Promise<void> {
     await this.capture(async () => {
       const level = await new GetLevelUseCase(this.repository).execute(
-        LevelId.of(id),
+        LevelId.of(this.requestedLevel),
       );
       this.result = [snapshot(level)];
     });
@@ -164,6 +188,7 @@ export class LevelOperationsTestAPI {
   }
 
   private async capture(action: () => Promise<void>): Promise<void> {
+    this.prepareLevels();
     this.result = [];
     this.failure = undefined;
     this.succeeded = false;
@@ -173,5 +198,107 @@ export class LevelOperationsTestAPI {
     } catch (error) {
       this.failure = error;
     }
+  }
+  thenTheGameWithoutLevelsShouldBeRejectedBeforeReading(): void {
+    expect(this.failureCode()).toBe('UNKNOWN_GAME');
+    expect(this.operationSucceeded()).toBe(false);
+    expect(this.readWasAttempted()).toBe(false);
+    expect(this.resultSnapshot()).toEqual([]);
+  }
+
+  thenTheUnavailableListShouldHaveNoResult(): void {
+    expect(this.failureMessage()).toBe('Prepared level read failure');
+    expect(this.operationSucceeded()).toBe(false);
+    expect(this.resultSnapshot()).toEqual([]);
+    expect(this.storedCount()).toBe(0);
+  }
+
+  thenTheUnavailableLevelShouldHaveNoResult(): void {
+    expect(this.failureMessage()).toBe('Prepared level read failure');
+    expect(this.operationSucceeded()).toBe(false);
+    expect(this.resultSnapshot()).toEqual([]);
+    expect(this.storedCount()).toBe(0);
+  }
+
+  thenOnlyTheRequestedGamesDefinitionsShouldBeReturned(): void {
+    expect(this.repository.requestedGame).toBe('hexa-fit');
+    expect(this.resultSnapshot()).toEqual([
+      {
+        id: 'fit-001',
+        gameId: 'hexa-fit',
+        order: 1,
+        name: { es: 'First level', en: 'First level' },
+      },
+    ]);
+    expect(this.operationSucceeded()).toBe(true);
+    expect(this.storedCount()).toBe(2);
+  }
+
+  thenTheExistingDefinitionShouldBeReturned(): void {
+    expect(this.resultSnapshot()).toEqual([
+      {
+        id: 'fit-001',
+        gameId: 'hexa-fit',
+        order: 1,
+        name: { es: 'First level', en: 'First level' },
+      },
+    ]);
+    expect(this.operationSucceeded()).toBe(true);
+    expect(this.storedCount()).toBe(2);
+  }
+
+  thenTheMissingDefinitionShouldBeReported(): void {
+    expect(this.failureCode()).toBe('LEVEL_NOT_FOUND');
+    expect(this.operationSucceeded()).toBe(false);
+    expect(this.resultSnapshot()).toEqual([]);
+    expect(this.storedCount()).toBe(0);
+  }
+
+  thenTheNewDefinitionShouldBeStoredAndReturned(): void {
+    const expected = {
+      id: 'fit-001',
+      gameId: 'hexa-fit',
+      order: 1,
+      name: { es: 'First level', en: 'First level' },
+    };
+    expect(this.storedLevel()).toEqual(expected);
+    expect(this.resultSnapshot()).toEqual([expected]);
+    expect(this.operationSucceeded()).toBe(true);
+    expect(this.storedCount()).toBe(1);
+  }
+  thenOnlyTheSelectedDefinitionShouldBeReplaced(): void {
+    const expected = {
+      id: 'fit-001',
+      gameId: 'hexa-fit',
+      order: 1,
+      name: { es: 'Updated level', en: 'Updated level' },
+    };
+    expect(this.storedLevel()).toEqual(expected);
+    expect(this.resultSnapshot()).toEqual([expected]);
+    expect(this.operationSucceeded()).toBe(true);
+    expect(this.storedCount()).toBe(2);
+    this.assertOtherDefinitionUnchanged();
+  }
+  thenTheMissingDefinitionShouldNotBeCreated(): void {
+    this.thenTheMissingDefinitionShouldBeReported();
+  }
+  thenOnlyTheSelectedDefinitionShouldBeRemoved(): void {
+    expect(this.operationSucceeded()).toBe(true);
+    expect(this.storedLevel()).toBeNull();
+    expect(this.storedCount()).toBe(1);
+    this.assertOtherDefinitionUnchanged();
+  }
+  thenTheMissingDefinitionShouldNotBeRemoved(): void {
+    expect(this.failureCode()).toBe('LEVEL_NOT_FOUND');
+    expect(this.operationSucceeded()).toBe(false);
+    expect(this.storedCount()).toBe(0);
+  }
+  private assertOtherDefinitionUnchanged(): void {
+    expect(this.storedLevel('sort-001')).toEqual({
+      id: 'sort-001',
+      gameId: 'hexa-sort',
+      order: 1,
+      name: { es: 'Sort level', en: 'Sort level' },
+    });
   }
 }

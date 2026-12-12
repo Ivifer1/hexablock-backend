@@ -1,32 +1,40 @@
 import type { Level } from '../../../src/domain/level/level.js';
-import { SectionKey } from '../../../src/domain/level/section-key.js';
-import { levelFrom } from './level-fixture.js';
+import { LevelMother } from './level.mother.js';
 
 export class LevelOperationsMother {
   static firstFitLevel(): Level {
-    return LevelOperationsMother.level('fit-001', 'hexa-fit', 'First level');
+    return this.definition('fit-001', 'hexa-fit', 'First level');
   }
-
   static updatedFitLevel(): Level {
-    return LevelOperationsMother.level('fit-001', 'hexa-fit', 'Updated level');
+    return this.definition('fit-001', 'hexa-fit', 'Updated level');
   }
-
   static sortLevel(): Level {
-    return LevelOperationsMother.level('sort-001', 'hexa-sort', 'Sort level');
+    return this.definition('sort-001', 'hexa-sort', 'Sort level');
   }
-
-  private static level(id: string, gameId: string, name: string): Level {
-    return levelFrom(
-      {
-        schemaVersion: 1,
+  static definition(id: string, gameId: string, name: string): Level {
+    if (gameId === 'hexa-sort') {
+      const input = LevelMother.documentedSort();
+      Object.assign(input, {
         id,
         gameId,
         order: 1,
         name: { es: name, en: name },
-        board: { topology: 'hex-axial', cells: [[0, 0]] },
-      },
-      // These use cases handle metadata, not variant-section interpretation.
-      { sectionKey: () => SectionKey.of('example') },
-    );
+      });
+      return LevelMother.sortCandidate(input, {
+        goal: input.sort.goal.clearedStacks,
+        pieceTypes: input.sort.colors,
+        minimumHeight: input.sort.stackHeight.min,
+        maximumHeight: input.sort.stackHeight.max,
+        seed: input.sort.seed,
+      });
+    }
+    const input = LevelMother.singleCellFit();
+    Object.assign(input, {
+      id,
+      gameId,
+      order: 1,
+      name: { es: name, en: name },
+    });
+    return LevelMother.fitCandidate(input);
   }
 }

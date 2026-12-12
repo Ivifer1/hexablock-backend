@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import { GameCatalog } from '../../../src/application/game-catalog.js';
 import {
   BestScoreProgressModel,
@@ -11,11 +12,9 @@ import {
 import { GameId } from '../../../src/domain/game/game-id.js';
 import { LevelId } from '../../../src/domain/level/level-id.js';
 import type { Level } from '../../../src/domain/level/level.js';
-import { SectionKey } from '../../../src/domain/level/section-key.js';
 import { Count } from '../../../src/domain/shared/count.js';
 import { DomainError } from '../../../src/domain/shared/domain-error.js';
 import { Optional } from '../../../src/domain/shared/optional.js';
-import { levelFrom } from '../levels/level-fixture.js';
 import {
   LeaderboardMother,
   type RankingLevelExample,
@@ -162,16 +161,57 @@ export class QueryRankingTestAPI {
 
   private buildStoredLevel(): Level | null {
     if (!this.storedLevel) return null;
-    return levelFrom(
-      {
-        schemaVersion: 1,
-        id: this.storedLevel.id,
-        gameId: this.storedLevel.gameId,
-        order: 1,
-        name: { es: 'Primer nivel', en: 'First level' },
-        board: { topology: 'hex-axial', cells: [[0, 0]] },
-      },
-      { sectionKey: () => SectionKey.of('fit') },
-    );
+    return LeaderboardMother.storedLevel(this.storedLevel);
+  }
+  thenTheGameRankingShouldBeReturned(): void {
+    this.assertRankingReturned({ gameId: 'hexa-merge', levelId: null });
+    expect(this.requestedLimit()).toBe(10);
+  }
+  thenTheLevelRankingShouldBeReturned(): void {
+    this.assertRankingReturned({ gameId: 'hexa-fit', levelId: 'fit-001' });
+  }
+  private assertRankingReturned(scope: RankingScopeSnapshot): void {
+    expect(this.failureCode()).toBeNull();
+    expect(this.requestedScope()).toEqual(scope);
+    expect(this.resultSnapshot()).toEqual({
+      scope,
+      entries: [
+        {
+          username: 'alice',
+          score: 120,
+          achievedAt: '2026-11-01T10:00:00.000Z',
+          rank: 1,
+        },
+      ],
+    });
+  }
+  thenTheGlobalRankingShouldRejectALevel(): void {
+    expect(this.failureCode()).toBe('INVALID_RANKING_SCOPE');
+    expect(this.resultSnapshot()).toBeNull();
+    expect(this.requestedScope()).toBeNull();
+  }
+
+  thenTheRequiredLevelShouldBeReported(): void {
+    expect(this.failureCode()).toBe('INVALID_RANKING_SCOPE');
+    expect(this.resultSnapshot()).toBeNull();
+    expect(this.requestedScope()).toBeNull();
+  }
+
+  thenTheMissingLevelShouldBeRejected(): void {
+    expect(this.failureCode()).toBe('INVALID_RANKING_SCOPE');
+    expect(this.resultSnapshot()).toBeNull();
+    expect(this.requestedScope()).toBeNull();
+  }
+
+  thenTheOtherGamesLevelShouldBeRejected(): void {
+    expect(this.failureCode()).toBe('INVALID_RANKING_SCOPE');
+    expect(this.resultSnapshot()).toBeNull();
+    expect(this.requestedScope()).toBeNull();
+  }
+
+  thenTheUnknownGameShouldBeRejected(): void {
+    expect(this.failureCode()).toBe('GAME_NOT_FOUND');
+    expect(this.resultSnapshot()).toBeNull();
+    expect(this.requestedScope()).toBeNull();
   }
 }

@@ -1,63 +1,89 @@
-# Read business tests through their Test APIs
+# Test organization and reading guide
 
-The classroom subject suites use **Object Mother -> Test API -> clean Given/When/Then story**.
-Start with a story; open its Test API only to inspect construction and wiring.
+Start with the scenario; use its Testing API and Object Mother to inspect preparation.
+
+For the grouped Given/When/Then case tables, see the [backend test catalogue](../README.md).
+
+## Where files belong
+
+| Directory | Purpose |
+| --- | --- |
+| `test/domain/` | Model and level-definition scenarios, grouped under `scores/`, `progress/` and `levels/`. |
+| `test/application/` | Use-case scenarios, grouped under `progress/`, `scores/`, `leaderboard/` and `levels/`. |
+| `test/technical/contracts/` | View-shape, extension and other technical contracts. |
+| `test/technical/domain-values/` | Representation, coordinate, defensive-copy and other technical cases. |
+| `test/support/` | Subject-specific Mothers, Testing APIs, doubles and construction helpers. |
+| `test/integration/` | Real MongoDB and HTTP boundary tests. |
+| `test/architecture/` | Layer-dependency checks. |
+| `test/bootstrap/` | Fit/Sort seed tests, selected by their dedicated configurations. |
+
+Keep `*.mother.ts`, `*.test-api.ts` and `*.spec.ts` names consistent. Mothers can be shared
+by model and application scenarios. Do not create one helper per test or one API for the whole backend.
+
+The layout does not claim that every scenario is already adapted. Approved business stories coexist
+with reviewed application scenarios and retained technical regression coverage.
+Some residual technical files cover more than one technical concern; classification can be refined
+without deleting their cases. Not every test selected by `npm test` is a business rule.
 
 ## Responsibilities
 
-| Layer         | Owns                                                                              | Does not own                                                   |
-| ------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Object Mother | Fresh named business examples                                                     | Shared mutable examples or expected-result algorithms          |
-| Test API      | Real subject construction, in-memory port doubles, actions and plain observations | A second implementation of the rule under test                 |
-| Clean test    | Given/When/Then, a business rule and literal expected outcomes                    | Production constructors, framework setup or technical adapters |
+| Component | Owns | Keeps out of the clean test |
+| --- | --- | --- |
+| Object Mother | Fresh named examples and construction of domain objects. | Domain constructors and incidental identifiers. |
+| Testing API | Scenario configuration, real subject wiring, doubles, execution and assertions. | Mock setup, framework assertions and implementation details. |
+| Clean test | Business context, one action and meaningful expected consequences. | `expect`, mocks and domain construction. |
 
-Mothers and APIs are focused by subject under `levels/`, `progress/`, `scores/`,
-`leaderboard/` and `level-operations/`. Existing shared support remains compatible with its consumers.
+Given prepares the complete context. When executes without parameters; await asynchronous actions
+before Then. Then methods express results and prohibited effects in business language. Expected
+business values remain explicit. For invalid-input cases, supply input data in Given and exercise
+construction/validation during When, not before the action under test.
 
 ## Example
 
+From [the personal-best suite](../domain/scores/personal-best.spec.ts):
+
 ```ts
 // Given (Arrange)
-const levels = new LevelOperationsTestAPI();
+const api = new PersonalBestTestAPI()
+  .givenPersonalBest(120, '2026-11-25T12:00:00.000Z')
+  .givenNewResult(130, '2026-11-25T12:01:00.000Z');
 
 // When (Act)
-await levels.whenLevelIsRead();
+api.whenResultIsRecorded();
 
 // Then (Assert)
-expect(levels.failureCode()).toBe('LEVEL_NOT_FOUND');
-expect(levels.operationSucceeded()).toBe(false);
-expect(levels.resultSnapshot()).toEqual([]);
-expect(levels.storedCount()).toBe(0);
+api.thenPersonalBestShouldBe(130, '2026-11-25T12:01:00.000Z');
 ```
 
-The API runs the real `GetLevelUseCase`; its repository double reports an absent level.
-The test asserts the business failure and absence of a successful result, not constructor calls.
+Support: [ScoreMother](scores/score.mother.ts) and
+[PersonalBestTestAPI](scores/personal-best.test-api.ts).
+For progress reads, start at [read-progress.spec.ts](../application/progress/read-progress.spec.ts),
+then inspect [PlayerProgressTestAPI](progress/player-progress.test-api.ts) and
+[ProgressMother](progress/progress.mother.ts).
 
-## Run the separate suites
+## Run the suites
 
 ```sh
 npm test
 npm run test:architecture
 npm run test:integration
+npm run test:seed:fit
+npm run test:seed
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-The twelve adapted domain/application subject suites remain database/network-free.
-The separate integration suite adds real MongoDB and HTTP boundaries under `test/integration/`;
-its own Test APIs live under `test/support/integration/`. See [the integration guide](../integration/README.md).
-The restored architecture suite checks lint enforcement of inward dependencies; it is not a Pact contract suite.
-Previously removed technical/E2E suites are not restored wholesale. Dependencies and lockfile are unchanged.
+The default runner explicitly selects domain, application and technical suites. The separate runners
+keep their own selectors; reorganizing files must not silently remove tests from execution.
+See [the integration guide](../integration/README.md) for disposable-database setup.
 
-## Business-only suite boundaries and known limits
+## Boundaries of the evidence
 
-- Business subjects and doubles perform no database, HTTP, network or filesystem operations. Runner module loading and static fixture imports are not application I/O.
-- Progress merge runs in the real Progress.mergedWith. Prepared application-port answers do not certify real Mongo CAS, indexes or confirmed writes.
-- Competition ranks run in the real use cases. Prepared ordered candidates do not certify real database ordering or filtering.
-- PersonalBest.consider is tested as a model operation but has no production caller. Prepared answers do not certify actual MongoPersonalBestRepository.retain behavior; real retention is checked separately by integration tests.
-- Business-unit stories alone do not prove HTTP serialization, authentication, permissions, hashing, administrator bootstrap, Swagger, adapter parsing or runtime configuration. Separate integration suites cover only their explicitly named scenarios.
-- Intrinsic rules remain: positive whole level order, board geometry/connectivity, Fit/Sort rules, score/star bounds and progress/ranking decisions. Pure representation/regex/equality and field-copy-only level checks were removed.
-- Dependencies and lockfile are unchanged. Removing unused test-only packages is a separate pending dependency decision.
-
-The integration runner also selects `test/auth-limits.e2e-spec.ts`: seven retained authentication-admission regressions use disposable MongoDB and a controlled hasher. The legacy `test/support/fakes.ts` remains only for this test helper; business stories use their subject-specific doubles.
+- Unit subjects and doubles perform no database or network I/O. Module loading and static fixtures are not business I/O.
+- Model merging runs in real `Progress.mergedWith`; record comparison runs in real `PersonalBest.consider`.
+- Application-port answers do not prove MongoDB retention, indexes, concurrency, ordering or filtering.
+- Ranking tests assign positions to prepared ordered candidates; they do not prove database ordering.
+- Unit scenarios do not prove JWT, HTTP serialization, permissions or deployment. Integration covers only its named scenarios.
+- Integration also selects the retained authentication-admission regressions with disposable MongoDB and a controlled hasher.
+- Production, dependencies and lockfile are unchanged by this organization.

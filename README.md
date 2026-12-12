@@ -81,7 +81,12 @@ npm run typecheck
 npm run build
 ```
 
-Business tests use Object Mother → Test API → Given/When/Then stories with in-memory doubles and no database or network. Separate suites check architecture boundaries, HTTP/progress integration with disposable MongoDB, and Fit/Sort seeds. See the [testing guide](test/support/README.md). Integration tests may download a MongoDB binary; they do not use the production database.
+`npm test` runs domain, application and retained technical tests without a database or network through the test subjects. Business scenarios use Given/When/Then, with Object Mothers supplying examples and Testing APIs handling setup and assertions.
+
+- [Test cases](test/README.md): Given/When/Then tables, expected outcomes and links to the reviewed scenarios.
+- [Test support guide](test/support/README.md): folder organization and the responsibilities of Mothers, Testing APIs and clean tests.
+
+Architecture checks, HTTP/persistence integration and Fit/Sort seed tests run through their separate commands above. Integration uses disposable MongoDB and may download its binary; it never uses the production database.
 
 ## AI usage
 
