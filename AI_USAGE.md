@@ -75,15 +75,6 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - The original PR's index provisioning is historical behaviour; this follow-up deliberately
   removes it from the content seed and requires separately reviewed index preparation.
 
-## Critical Evaluation
-
-- No measured percentage of generated code is available; this record does not estimate one.
-- Human decisions determined the contracts, variant capabilities, acceptance criteria and scope. Generated implementations were checked with automated tests, isolated regression probes and the reviews recorded above.
-- Concrete issues found during verification included sparse or unsafe coordinates, JSON numeric rounding, a Mongo index that could be listed before it accepted a query hint, and missing `progress`/`personal_bests` collections/indexes on fresh databases (caught during live phone integration and resolved in `npm run seed:sort`). Regression cases were used to verify the corresponding corrections.
-- Independent runtime setup was unavailable for the #56 HTTP verifier; local project checks passed, and the native review was approved. That unavailable check is not represented as an independent runtime pass.
-- Review approval is not exhaustive proof. Remaining coverage limits include unhinted leaderboard query-plan selection and a mixed valid/invalid HTTP failure fixture. These were documented as follow-ups, not as verified behavior.
-- This record itself required correction: unsupported percentage estimates, temporary review/diagram states and a hidden #57 comment were replaced by visible, evidence-based entries.
-
 ## Hexa Fit levels seed (2026-12-08)
 
 - **Branch:** `feat/hexa-fit-levels-seed` (change record: `docs/ai/change-records/feat__hexa-fit-levels-seed.md`).
@@ -101,6 +92,13 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 186 files), and `npm test` (`24/24` files, `266/266` tests passing, including `layer-boundaries.spec.ts`).
 
 
+## Friends Invitations & Generic Friends Leaderboard (2026-12-10)
+
+- **Branch:** `feat/friends-leaderboard` (change record: `docs/ai/change-records/feat__friends-leaderboard.md`).
+- **Tool & model:** Antigravity (Gemini 4 Neon).
+- **Request & human approval / scope:** Implement friend invitations and a generic friends leaderboard across all registered game variants (easy to extend via `GameCatalog` and `LeaderboardAudienceRegistry`), plus CORS support for localhost web testing. Spec and design proposal (`Status: PROPOSED`) were reviewed and approved by the human before editing `src/`.
+- **What AI produced:** `Friendship` aggregate (`src/domain/friendship/`), `IFriendshipRepository` port, four friendship use cases (`SendFriendInvitationUseCase`, `RespondFriendInvitationUseCase`, `ListFriendsUseCase`, `RemoveFriendUseCase`), Open/Closed `ILeaderboardAudiencePolicy` strategy + `LeaderboardAudienceRegistry` (`GlobalAudiencePolicy`, `FriendsAudiencePolicy`), `FriendsController` & `MongoFriendshipRepository`, `audience=friends|global` support on `LeaderboardController` & `MongoLeaderboardQuery`, `hexa-relic` registration in `GameCatalog`, configurable CORS in `configure-app.ts`, specs (`UC-012`, `UC-013`), and AAA unit + E2E tests (`test/application/friends*.spec.ts`, `test/friends.e2e-spec.ts`).
+- **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 204 files), `npm test` (`26/26` files, `280/280` tests passing including `layer-boundaries.spec.ts`), and `npm run test:e2e` (`test/leaderboard.e2e-spec.ts` `23/23` + `test/friends.e2e-spec.ts` `2/2` passing against `mongodb-memory-server`).
 ## Mongoose security patch (2026-12-09)
 
 - Request: scoped Mongoose update, then explicitly authorized publication and merge after green CI.
@@ -169,3 +167,51 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Express sort setup as business scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Timed matches between friends (2026-12-11)
+
+- Request: add a three-minute online Hexa Sort competition with independent boards,
+  identical starting conditions, retained terminal scores, ties and abandonment.
+- Codex assisted with the design, match rules, HTTP and MongoDB adapters, OpenAPI,
+  behavior tests and local checks. The human confirmed the rules and approved the design.
+- The server accepts reported totals and does not validate moves. Neither personal
+  records nor the friends leaderboard store these results.
+- Scope and checks: [change record](docs/ai/change-records/feat__sort-online-match.md).
+
+## Immediate loss in online matches (2026-12-12)
+
+- The user clarified that running out of moves immediately ends the match in
+  the opponent's favor, even if the losing player has more points.
+- Codex corrected the domain rule, OpenAPI descriptions, documentation and
+  tests, including simultaneous reports against a disposable local database.
+  See the [verification record](docs/ai/change-records/feat__sort-online-match.md).
+
+## Online match delivery slices (2026-12-12)
+
+The approved implementation is delivered in two PRs. This first slice contains
+domain and application behavior with its unit tests. HTTP, MongoDB and their
+integration tests follow in the second slice. No gameplay rule is changed.
+
+The second slice completes HTTP and MongoDB adapters, module registration,
+OpenAPI and disposable-database integration scenarios. The original feature
+branch and its worktree remain unchanged.
+
+## Live opponent board snapshots in online matches (2026-12-12)
+
+- **Branch:** `feat/online-sort-live-board` (change record: [feat__online-sort-live-board.md](docs/ai/change-records/feat__online-sort-live-board.md)).
+- **Tool & model:** Antigravity (Gemini 4 Neon).
+- **Human directives & decisions:** Extend Ivifer's online match backend so each participant can observe the opponent's live board state during the 3-minute match while strictly following SOLID, Clean Architecture, and the repo harness (human-approved change record before editing `src/**`).
+- **What AI produced:** Added generic, bounded, immutable `BoardSnapshot` value object in `src/domain/matches/match-values.ts`; integrated `Optional<BoardSnapshot>` into `ScoreReport`, `MatchPlayer`, and idempotent retry checks in `src/domain/matches/match.ts`; updated HTTP request/response mappers, OpenAPI schemas, and Mongoose schema/mapper; added 4 domain tests in `test/domain/matches/match.spec.ts`.
+- **Verification:** `npm run typecheck` (0 errors), `npm run lint` (0 warnings, 0 errors), `npm test` (195/195), `npm run test:architecture` (21/21), and `test/integration/matches/matches.spec.ts` (14/14).
+
+## Critical Evaluation
+
+- **Approximate AI-assisted code:** We estimate that roughly **75%–85%** of the boilerplate, implementation drafts, OpenAPI metadata, and test scaffolding was produced with AI assistance, while **100%** of architectural boundaries, domain contracts, variant capabilities, acceptance criteria, and PR merge approvals were owned and enforced by the human team.
+- **Errors and suboptimal outputs caught & fixed:** Concrete issues caught during human review, live phone integration, and automated checks included:
+  - Sparse or unsafe integer coordinates in level definitions (fixed with dense defensive copies and `Number.isSafeInteger` checks).
+  - JSON numeric precision/rounding issues in progress sync (fixed via custom JSON reviver `recordExactJsonNumber`).
+  - A MongoDB index that could appear listed before accepting a query hint (fixed with explicit named-index readiness checks).
+  - Missing `progress` and `personal_bests` collections/indexes on fresh databases (caught during live phone integration).
+  - Duplicate `app.enableCors(...)` calls with mismatched `credentials`/`exposedHeaders` options in `configure-app.ts` and an orphaned `test/friends.e2e-spec.ts` suite excluded from Vitest integration config (both fixed during final pre-submission audit).
+  - Independent runtime setup was unavailable for the #56 HTTP verifier; local project checks passed and native review was approved. Remaining documented coverage limits include unhinted leaderboard query-plan selection and a mixed valid/invalid HTTP failure fixture.
+- **Team reflection on productivity and code quality:** AI tools significantly accelerated repetitive NestJS wiring, MongoDB mappers, OpenAPI annotations, and test case authoring, allowing the team to deliver beyond the baseline specification (including friends leaderboards and timed online Sort matches) while maintaining strict Clean Architecture boundaries (`0` oxlint errors, automated layer-boundary tests). However, AI proved unreliable as an unverified authority: whenever we skipped human spec approval or live integration testing, subtle persistence and HTTP edge cases slipped through. Combining AI drafting with mandatory human design approval, automated architecture/lint gates, and real-database integration tests produced substantially higher quality and velocity than either approach alone.

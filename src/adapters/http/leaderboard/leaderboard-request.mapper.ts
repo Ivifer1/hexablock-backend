@@ -11,7 +11,11 @@ function invalid(field: string, message: string): never {
 
 export class LeaderboardRequestMapper {
   toInput(rawGame: string, query: Record<string, unknown>) {
-    if (Object.keys(query).some((key) => !['levelId', 'limit'].includes(key)))
+    if (
+      Object.keys(query).some(
+        (key) => !['levelId', 'limit', 'audience'].includes(key),
+      )
+    )
       invalid('query', 'Contains an undocumented parameter');
     const rawLimit = Object.hasOwn(query, 'limit') ? query.limit : '10';
     if (
@@ -21,6 +25,11 @@ export class LeaderboardRequestMapper {
       Number(rawLimit) > 100
     )
       invalid('limit', 'Expected one decimal integer from 1 to 100');
+    const rawAudience = Object.hasOwn(query, 'audience')
+      ? query.audience
+      : 'global';
+    if (typeof rawAudience !== 'string' || rawAudience.trim().length === 0)
+      invalid('audience', 'Expected a valid leaderboard audience');
     let levelId = Optional.empty<LevelId>();
     if (Object.hasOwn(query, 'levelId')) {
       if (typeof query.levelId !== 'string')
@@ -41,6 +50,11 @@ export class LeaderboardRequestMapper {
         invalid('gameId', 'Expected a valid game ID');
       throw error;
     }
-    return { gameId, levelId, limit: Count.of(Number(rawLimit)) };
+    return {
+      gameId,
+      levelId,
+      limit: Count.of(Number(rawLimit)),
+      audience: rawAudience.trim(),
+    };
   }
 }

@@ -28,7 +28,12 @@ export function isExactNonnegativeSafeInteger(
   );
 }
 
-const EXACT_INTEGER_FIELDS = new Set(['bestScore', 'stars', 'score']);
+const EXACT_INTEGER_FIELDS = new Set([
+  'bestScore',
+  'stars',
+  'score',
+  'sequence',
+]);
 
 export function recordExactJsonNumber(
   this: object,
