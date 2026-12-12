@@ -187,3 +187,39 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Clarify level operation outcomes.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Classroom test slice 07-ranking-scope (2026-12-10)
+
+- Clarify ranking scope scenarios.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Classroom test slice 08-ranking-positions (2026-12-10)
+
+- Clarify ranking position scenarios.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Classroom test slice 09-application-progress (2026-12-10)
+
+- Clarify progress application scenarios.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Classroom test slice 10-submit-score (2026-12-10)
+
+- Clarify score submission scenarios.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Classroom test slice 11-case-catalogue (2026-12-10)
+
+- Document reviewed given when then cases.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Test catalogue navigation (2026-12-10)
+
+- Link the main README test section to the case catalogue and support guide.
+- Distinguish default domain/application/technical checks from separate architecture, integration and seed commands.
+- Documentation-only change; verify local links, existing script names and unchanged content outside the test section.
