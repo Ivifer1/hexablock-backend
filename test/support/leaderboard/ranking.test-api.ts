@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import type {
   ILeaderboardQuery,
   LeaderboardCandidate,
@@ -7,11 +8,8 @@ import {
   type LeaderboardEntry,
 } from '../../../src/application/use-cases/get-leaderboard.use-case.js';
 import { GameId } from '../../../src/domain/game/game-id.js';
-import { AchievedAt } from '../../../src/domain/score/achieved-at.js';
 import { RankingScope } from '../../../src/domain/score/ranking-scope.js';
-import { Score } from '../../../src/domain/score/score.js';
 import { Count } from '../../../src/domain/shared/count.js';
-import { Username } from '../../../src/domain/user/username.js';
 import {
   LeaderboardMother,
   type CandidateExample,
@@ -31,11 +29,7 @@ export class RankingUnavailableError extends Error {}
 export function candidatesFrom(
   examples: readonly CandidateExample[],
 ): LeaderboardCandidate[] {
-  return examples.map((example) => ({
-    username: Username.of(example.username),
-    score: Score.of(example.score),
-    achievedAt: AchievedAt.of(new Date(example.achievedAt)),
-  }));
+  return LeaderboardMother.candidates(examples);
 }
 
 export function scopeSnapshot(scope: RankingScope): RankingScopeSnapshot {
@@ -146,5 +140,67 @@ export class RankingTestAPI {
 
   requestedLimit(): number | null {
     return this.query?.requestedLimit ?? null;
+  }
+  thenTiedPlayersShouldShareTheirPlace(): void {
+    expect(this.entries()).toEqual([
+      {
+        username: 'alice',
+        score: 120,
+        achievedAt: '2026-11-01T10:00:00.000Z',
+        rank: 1,
+      },
+      {
+        username: 'bruno',
+        score: 120,
+        achievedAt: '2026-11-01T10:00:00.000Z',
+        rank: 1,
+      },
+      {
+        username: 'carol',
+        score: 90,
+        achievedAt: '2026-11-01T11:00:00.000Z',
+        rank: 3,
+      },
+    ]);
+    expect(this.failureKind()).toBeNull();
+  }
+
+  thenEarlierAchievementsShouldHaveDistinctPlaces(): void {
+    expect(this.entries()).toEqual([
+      {
+        username: 'alice',
+        score: 120,
+        achievedAt: '2026-11-01T10:00:00.000Z',
+        rank: 1,
+      },
+      {
+        username: 'bruno',
+        score: 120,
+        achievedAt: '2026-11-01T11:00:00.000Z',
+        rank: 2,
+      },
+    ]);
+  }
+
+  thenOnlyTheRequestedPlacesShouldBeReturned(): void {
+    expect(this.entries()).toEqual([
+      {
+        username: 'alice',
+        score: 120,
+        achievedAt: '2026-11-01T10:00:00.000Z',
+        rank: 1,
+      },
+    ]);
+    expect(this.requestedLimit()).toBe(1);
+  }
+
+  thenTheRankingShouldBeEmpty(): void {
+    expect(this.entries()).toEqual([]);
+    expect(this.failureKind()).toBeNull();
+  }
+
+  thenTheUnavailableRankingShouldHaveNoPartialResult(): void {
+    expect(this.failureKind()).toBe('RANKING_UNAVAILABLE');
+    expect(this.entries()).toBeNull();
   }
 }
