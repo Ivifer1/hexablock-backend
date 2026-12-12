@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Ivifer1/hexablock-backend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivifer1/hexablock-backend/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-business%20%7C%20architecture%20%7C%20integration-blue)](#tests)
-[![License](https://img.shields.io/badge/license-Academic%20project-lightgrey)](#license)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 REST API for HexaBlock Suite. It manages player accounts, saved progress, personal bests, leaderboards and level definitions.
 
@@ -93,4 +93,4 @@ Work on a branch and open a pull request to `main`. Use Conventional Commits in 
 
 ## License
 
-Academic project.
+Licensed under the [MIT License](LICENSE).

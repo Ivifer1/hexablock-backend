@@ -26,6 +26,7 @@ export function configureApp(app: INestApplication): void {
   });
   app.enableCors({
     origin: resolveCorsOrigin(process.env.CORS_ORIGIN),
+    credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
     exposedHeaders: ['Retry-After'],
