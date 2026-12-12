@@ -180,3 +180,7 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 The approved implementation is delivered in two PRs. This first slice contains
 domain and application behavior with its unit tests. HTTP, MongoDB and their
 integration tests follow in the second slice. No gameplay rule is changed.
+
+The second slice completes HTTP and MongoDB adapters, module registration,
+OpenAPI and disposable-database integration scenarios. The original feature
+branch and its worktree remain unchanged.
