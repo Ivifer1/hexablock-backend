@@ -156,3 +156,27 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 
 - Request: shorten the README for academic evaluation, keep required examples and diagram placeholders.
 - Scope and checks: [change record](docs/ai/change-records/docs__concise-backend-readme.md).
+
+## Timed matches between friends (2026-12-11)
+
+- Request: add a three-minute online Hexa Sort competition with independent boards,
+  identical starting conditions, retained terminal scores, ties and abandonment.
+- Codex assisted with the design, match rules, HTTP and MongoDB adapters, OpenAPI,
+  behavior tests and local checks. The human confirmed the rules and approved the design.
+- The server accepts reported totals and does not validate moves. Neither personal
+  records nor the friends leaderboard store these results.
+- Scope and checks: [change record](docs/ai/change-records/feat__sort-online-match.md).
+
+## Immediate loss in online matches (2026-12-12)
+
+- The user clarified that running out of moves immediately ends the match in
+  the opponent's favor, even if the losing player has more points.
+- Codex corrected the domain rule, OpenAPI descriptions, documentation and
+  tests, including simultaneous reports against a disposable local database.
+  See the [verification record](docs/ai/change-records/feat__sort-online-match.md).
+
+## Online match delivery slices (2026-12-12)
+
+The approved implementation is delivered in two PRs. This first slice contains
+domain and application behavior with its unit tests. HTTP, MongoDB and their
+integration tests follow in the second slice. No gameplay rule is changed.
