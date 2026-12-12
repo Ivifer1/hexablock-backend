@@ -35,6 +35,21 @@ export function parseCredentials(body: unknown): Credentials {
   return { username, password };
 }
 
+export function parseUsernameQuery(raw: unknown): Username {
+  const errors: FieldError[] = [];
+  const username = parseField(
+    { username: raw },
+    'username',
+    (value) => Username.of(value),
+    'must have 3 to 20 characters: lowercase letters, digits or _',
+    errors,
+  );
+  if (username === undefined) {
+    throw new RequestValidationError(errors);
+  }
+  return username;
+}
+
 function parseField<T>(
   fields: Record<string, unknown>,
   field: string,
