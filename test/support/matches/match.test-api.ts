@@ -10,6 +10,7 @@ type Player = 'ana' | 'luis';
 export class MatchTestAPI {
   private match = MatchMother.waiting();
   private time = MatchMother.instant();
+  private finalScore!: { player: Player; total: number };
   private error: unknown;
 
   givenBothReady() {
@@ -22,6 +23,29 @@ export class MatchTestAPI {
   givenTime(milliseconds: number) {
     this.time = MatchMother.instant(milliseconds);
     return this;
+  }
+
+  givenDeadline() {
+    return this.givenTime(183000);
+  }
+
+  givenLastMillisecond() {
+    return this.givenTime(182999);
+  }
+
+  givenScores(ana: number, luis: number) {
+    return this.givenReport('ana', 1, ana).givenReport('luis', 1, luis);
+  }
+
+  givenNoMovesLeft(player: Player, total: number) {
+    this.finalScore = { player, total };
+    return this;
+  }
+
+  whenReportingFinalScore() {
+    const { player, total } = this.finalScore;
+    const previous = this.match.player(UserId.of(player)).sequence.toNumber();
+    return this.whenReporting(player, previous + 1, total, true);
   }
 
   givenReport(name: Player, sequence: number, score: number, finished = false) {
@@ -84,6 +108,32 @@ export class MatchTestAPI {
   thenWinner(name: Player) {
     expect(this.match.closed).toBe(true);
     expect(this.match.winner().get().toString()).toBe(name);
+    return this;
+  }
+
+  thenNeitherPlayerCanChangeTheResult() {
+    const before = this.result();
+    for (const name of ['ana', 'luis'] as const) {
+      const next = this.match.player(UserId.of(name)).sequence.toNumber() + 1;
+      expect(() => this.givenReport(name, next, 900, true)).toThrow(
+        expect.objectContaining({ code: ErrorCode.MatchConflict }),
+      );
+      expect(this.result()).toEqual(before);
+    }
+  }
+
+  private result() {
+    return {
+      closed: this.match.closed,
+      winner: this.match.winner().get().toString(),
+      revision: this.match.revision.toNumber(),
+      players: this.match.players.map((p) => ({
+        score: p.score.toNumber(),
+        sequence: p.sequence.toNumber(),
+        finished: p.finished,
+        abandoned: p.abandoned,
+      })),
+    };
   }
 
   thenDraw() {

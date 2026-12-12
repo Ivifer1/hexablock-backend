@@ -32,6 +32,8 @@ export class MatchHttpTestAPI {
   private friendshipId!: string;
   private now = origin;
   private id = '';
+  private terminalResponse!: unknown;
+  private terminalRace!: [request.Response, request.Response];
   private get route() {
     return base + '/' + this.id;
   }
@@ -312,26 +314,83 @@ export class MatchHttpTestAPI {
     });
   }
 
-  async whenScoresRace() {
-    const ana = { sequence: 1, score: 90, finished: true };
+  async givenBothPlayersScoreConcurrently() {
+    const ana = { sequence: 1, score: 80, finished: false };
     await Promise.all([
       this.put('ana', 'score', ana).expect(200),
       this.put('luis', 'score', { ...ana, score: 85 }).expect(200),
     ]);
-    const replay = await this.put('ana', 'score', ana).expect(200);
-    expect(replay.body).toMatchObject({
+    const current = await this.read().expect(200);
+    expect(current.body).toMatchObject({
       revision: 4,
+      status: 'playing',
+      players: [{ score: 80 }, { score: 85 }],
+    });
+  }
+
+  async whenAnaRunsOutOfMoves() {
+    const result = await this.put('ana', 'score', {
+      sequence: 2,
+      score: 90,
+      finished: true,
+    }).expect(200);
+    this.terminalResponse = result.body;
+  }
+
+  async thenLuisWinsAndTheResultCannotChange() {
+    expect(this.terminalResponse).toMatchObject({
+      revision: 5,
       status: 'finished',
-      winnerId: this.players.ana.user.id,
+      winnerId: this.players.luis.user.id,
       players: [
-        { score: 90, finished: true },
-        { score: 85, finished: true },
+        { sequence: 2, score: 90, finished: true, abandoned: false },
+        { sequence: 1, score: 85, finished: false, abandoned: false },
       ],
     });
+    const ana = { sequence: 2, score: 90, finished: true };
+    const replay = await this.put('ana', 'score', ana).expect(200);
+    expect(replay.body).toEqual(this.terminalResponse);
     await this.put('ana', 'score', { ...ana, score: 91 }).expect(409);
+    await this.put('luis', 'score', { ...ana, finished: false }).expect(409);
     await this.put('luis', 'abandon').expect(409);
+    const final = await this.read('luis').expect(200);
+    expect(final.body).toEqual(this.terminalResponse);
     expect(await this.db.collection('progress').countDocuments()).toBe(0);
     expect(await this.db.collection('personal_bests').countDocuments()).toBe(0);
+  }
+
+  async whenBothReportNoMoves() {
+    const ana = { sequence: 1, score: 90, finished: true };
+    this.terminalRace = await Promise.all([
+      this.put('ana', 'score', ana),
+      this.put('luis', 'score', { ...ana, score: 85 }),
+    ]);
+  }
+
+  async thenOnlyTheFirstLossCounts() {
+    const [ana, luis] = this.terminalRace;
+    expect([ana.status, luis.status].sort((a, b) => a - b)).toEqual([200, 409]);
+    const final = await this.read().expect(200);
+    expect(final.body).toEqual(ana.status === 200 ? ana.body : luis.body);
+    expect(final.body).toMatchObject({
+      revision: 3,
+      status: 'finished',
+      ...(ana.status === 200
+        ? {
+            winnerId: this.players.luis.user.id,
+            players: [
+              { score: 90, finished: true },
+              { score: 0, finished: false },
+            ],
+          }
+        : {
+            winnerId: this.players.ana.user.id,
+            players: [
+              { score: 0, finished: false },
+              { score: 85, finished: true },
+            ],
+          }),
+    });
   }
 
   async whenTimeRunsOut() {
@@ -370,7 +429,7 @@ export class MatchHttpTestAPI {
     await this.put('luis', 'score', {
       sequence: 1,
       score: 10,
-      finished: true,
+      finished: false,
     }).expect(200);
     const reply = await this.put('ana', 'abandon').expect(200);
     const retry = await this.put('ana', 'abandon').expect(200);
@@ -380,7 +439,7 @@ export class MatchHttpTestAPI {
       winnerId: this.players.luis.user.id,
       players: [
         { score: 50, abandoned: true },
-        { score: 10, finished: true, abandoned: false },
+        { score: 10, finished: false, abandoned: false },
       ],
     });
   }

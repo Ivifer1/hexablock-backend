@@ -110,7 +110,7 @@ export class MatchesController {
   }
   @Put(':id/score')
   @ApiOperation({
-    summary: 'Report my latest total, freezing it when finished',
+    summary: 'Report my latest total or signal a loss when out of moves',
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ schema: matchReport })

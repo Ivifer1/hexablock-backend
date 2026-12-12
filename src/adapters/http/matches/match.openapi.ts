@@ -29,7 +29,11 @@ export const matchInvitation = object({
 export const matchReport = object({
   sequence: { ...counter, minimum: 1 },
   score: counter,
-  finished: flag,
+  finished: {
+    ...flag,
+    description:
+      'True when no moves remain. Saves this score and immediately awards the match to the opponent.',
+  },
 });
 const player = object({
   userId: identifier,

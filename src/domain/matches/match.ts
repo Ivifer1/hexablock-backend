@@ -177,8 +177,6 @@ export class Match {
       !report.sequence.follows(player.sequence)
     )
       conflict();
-    const bothFinished =
-      report.finished && this.players.some((other) => other.finished);
     return this.update(
       {
         ...player,
@@ -187,7 +185,7 @@ export class Match {
         finished: report.finished,
       },
       this.window,
-      bothFinished,
+      report.finished,
     );
   }
 
@@ -201,8 +199,8 @@ export class Match {
   winner(): Optional<UserId> {
     if (!this.closed) return Optional.empty();
     const [first, second] = this.players;
-    if (first.abandoned) return Optional.of(second.userId);
-    if (second.abandoned) return Optional.of(first.userId);
+    if (first.abandoned || first.finished) return Optional.of(second.userId);
+    if (second.abandoned || second.finished) return Optional.of(first.userId);
     if (first.score.isGreaterThan(second.score))
       return Optional.of(first.userId);
     if (second.score.isGreaterThan(first.score))

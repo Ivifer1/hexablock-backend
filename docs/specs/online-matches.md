@@ -2,9 +2,10 @@
 
 Status: PROPOSED
 
-Two friends play on separate boards with the same starting conditions. The higher
-final score wins. **Running out of moves freezes one score; it does not award
-the match to the other player.** Explicit abandonment does.
+Two friends play on separate boards with the same starting conditions.
+**Running out of moves ends the match immediately.** The player keeps their
+score but loses, even when ahead. Only matches that reach the deadline are
+decided by score.
 
 This is a proposed extension, not a new requirement from the course brief. The
 rules below describe the requested game. The [HTTP contract](#proposed-http-contract)
@@ -24,7 +25,8 @@ as an objective to reach.
    A pause does not stop time. The usual single undo remains available.
 4. Each player's latest accepted total replaces their previous total, including
    a lower score after an undo. The server does not add totals together.
-5. At the deadline the higher accepted score wins. Equal scores produce a draw.
+5. If both players are still playing at the deadline, the higher accepted score
+   wins. Equal scores produce a draw.
    Neither player can change the result.
 
 ### Alternatives and failures
@@ -35,14 +37,14 @@ as an objective to reach.
 | 1 | The friendship is pending or the selected level is unavailable | No challenge is created. |
 | 2 | One player is not ready | Neither board may start. There is no running competition clock. |
 | 3 | A player reconnects before the deadline | They recover the same challenge, current scores and original times. A disconnect is not an abandonment. |
-| 3–4 | A player runs out of moves | Their final total stands. The opponent continues until also finished or time expires. If both finish early, compare the two retained scores immediately. |
-| 3–4 | A player explicitly abandons | That player loses regardless of the totals. The opponent keeps their current or already frozen score. |
+| 3–4 | A player reports running out of moves before the deadline | The server saves their final total and immediately awards the match to the opponent, regardless of either score. |
+| 3–4 | A player explicitly abandons | That player loses regardless of the totals. Both players keep their current scores. |
 | 4 | A delayed update arrives out of order | It cannot overwrite a newer total or reopen a finished board. |
 | 5 | A new score arrives at or after the deadline | The last accepted total stands, even if nobody polled at the deadline. |
 
-**Example:** Ana has no moves left with 90 points. Luis keeps playing and reaches
-85 when time expires. Ana wins 90–85. If Ana explicitly abandons instead of
-running out of moves, Luis wins.
+**Example:** Ana runs out of moves with 90 points while Luis has 85. Luis wins
+immediately, and both scores remain visible. If both players instead reach the
+deadline with those same scores, Ana wins.
 
 **Isolation:** No outcome writes personal progress, a personal best or a global
 or friends leaderboard entry. The server adjudicates submitted totals and time,
@@ -60,7 +62,7 @@ socket. Only the two participants may read or change their match.
 | `GET /matches` | None | `200 { matches: [...] }` with the caller's waiting, countdown and playing matches, including invitations. |
 | `GET /matches/{id}` | None | `200` with the current match, including a final result. Reconnection uses this read. |
 | `PUT /matches/{id}/ready` | None | `200` with the match. The invitee's ready action also accepts the invitation. Repeating readiness never restarts the countdown. |
-| `PUT /matches/{id}/score` | `{ sequence, score, finished }` | `200` with the match. A terminal submission includes the final total and freezes it in the same action. |
+| `PUT /matches/{id}/score` | `{ sequence, score, finished }` | `200` with the match. `finished: true` reports no moves left, saves the final total and closes the match with the opponent as winner. |
 | `PUT /matches/{id}/abandon` | None | `200` with the final match. Repeating the same abandonment does not change the result. |
 
 The creator supplies a unique UUID as `matchId` and selects a `friendshipId`
@@ -85,7 +87,9 @@ safe-integer sequence numbers. An exact repeat of their most recent accepted
 submission returns current state without another write, including a retried final
 submission. Reusing that sequence with different data or sending an older one is
 a conflict. A new total is accepted only while that player's board is live and
-server time is in `[startsAt, deadlineAt)`. Rejected requests never replace a score.
+server time is in `[startsAt, deadlineAt)`. If two terminal reports race, only
+the first committed report counts. The other receives `409`. Rejected requests
+never replace a score or change the winner.
 
 Use the [standard error envelope](api-contract.md): `400` for invalid input,
 `401` for a missing or invalid session, `403` for an ineligible friendship,

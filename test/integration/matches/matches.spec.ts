@@ -47,9 +47,21 @@ describe('Online matches over authenticated HTTP and MongoDB', () => {
     await api.whenBothReady();
   });
 
-  it('should_preserve_both_scores_and_personal_records_when_final_updates_race_and_replay', async () => {
+  it('should_keep_both_scores_and_personal_records_when_the_leader_runs_out_of_moves', async () => {
     await api.givenPlaying();
-    await api.whenScoresRace();
+    await api.givenBothPlayersScoreConcurrently();
+
+    await api.whenAnaRunsOutOfMoves();
+
+    await api.thenLuisWinsAndTheResultCannotChange();
+  });
+
+  it('should_accept_only_one_loss_when_both_players_report_no_moves_concurrently', async () => {
+    await api.givenPlaying();
+
+    await api.whenBothReportNoMoves();
+
+    await api.thenOnlyTheFirstLossCounts();
   });
 
   it('should_ignore_late_report_when_nobody_polled_at_deadline', async () => {

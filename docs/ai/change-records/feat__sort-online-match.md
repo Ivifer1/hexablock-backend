@@ -26,12 +26,13 @@ Do not change solo play, friendship management, progress, or ranking.
 
 Create one immutable challenge from the selected public Level and a server-issued
 piece seed. Store both players and their scores together. The second ready action
-schedules the start once. The higher final total wins after 180 seconds or when
-both boards finish. Only explicit abandonment overrides the comparison.
+schedules the start once. A player who runs out of moves or abandons loses
+immediately, without losing their points. Compare scores only if both players
+are still playing at the end of 180 seconds.
 
 | Type | Kind | Layer | Responsibility |
 | --- | --- | --- | --- |
-| `Match`, `MatchPlayer` | Entity and player state | Domain | Enforce participation, readiness, score order, individual freezes, abandonment and final comparison. |
+| `Match`, `MatchPlayer` | Entity and player state | Domain | Enforce participation, readiness, score order, immediate loss and deadline comparison. |
 | `MatchChallenge`, `MatchWindow` | Value objects | Domain | Keep the full immutable Level and seed, and the inclusive start and exclusive deadline. |
 | `MatchId`, `MatchSeed`, `MatchRevision`, `ScoreSequence` | Value objects | Domain | Validate identities and integer ranges. Reuse `UserId`, `Score` and `Optional` for existing concepts. |
 | `CreateMatch`, `ListMatches`, `GetMatch`, `ReadyMatch`, `ReportMatchScore`, `AbandonMatch` | Use cases | Application | Each executes one action for an authenticated account and returns application data. |
@@ -64,8 +65,8 @@ both boards finish. Only explicit abandonment overrides the comparison.
 2. Validate the command against that snapshot. A player's sequence orders
    **their** reports; a match revision orders **all** persisted transitions.
    A repeated ready, exact latest report or repeated abandonment is a no-op.
-   Never replace a total with a maximum. Save a terminal total and its freeze
-   together.
+   Never replace a total with a maximum. Save a terminal total and close the
+   match in the same write.
 3. Write only if the stored revision still equals the expected revision.
    Increase it once per accepted change. A competing write invalidates the
    stale decision. Reload and re-evaluate against fresh server time, not the
@@ -128,15 +129,15 @@ Exercise the real HTTP boundary and isolated MongoDB for access and race tests.
 | Countdown | `should_schedule_one_start_when_both_ready_concurrently` | MongoDB + HTTP |
 | Clock | `should_keep_deadline_when_a_player_reconnects` | Application |
 | Score order | `should_accept_a_lower_total_when_undo_advances_sequence` | Domain |
-| Retries | `should_preserve_revision_when_last_report_is_replayed` | Integration |
+| Retries and isolation | `should_keep_both_scores_and_personal_records_when_the_leader_runs_out_of_moves` | Integration |
 | Conflicts | `should_reject_changes_when_sequence_is_stale_or_reused` | Domain |
-| No moves | `should_freeze_only_one_score_when_one_board_finishes` | Domain |
-| Early result | `should_compare_retained_totals_when_both_boards_finish` | Domain |
+| No moves | `should_award_luis_immediately_when_ana_runs_out_of_moves_while_ahead` | Domain |
+| Early result | `should_award_ana_when_luis_runs_out_of_moves_with_equal_scores` | Domain |
 | Time limit | `should_keep_previous_total_when_report_arrives_at_deadline` | Domain |
 | Tie | `should_draw_when_final_scores_are_equal` | Domain |
 | Abandonment | `should_award_opponent_when_leader_abandons` | Domain |
-| Concurrent reports | `should_keep_both_scores_when_updates_race` | MongoDB + HTTP |
-| Isolation | `should_preserve_personal_records_when_match_finishes` | Integration |
+| Concurrent scores | `should_award_luis_immediately_when_ana_reports_no_moves_after_his_score` | Application |
+| Concurrent losses | `should_accept_only_one_loss_when_both_players_report_no_moves_concurrently` | MongoDB + HTTP |
 
 ## Open questions for the team
 
@@ -159,6 +160,28 @@ and `stars`. It rejects fractional input that would otherwise round to an intege
 There are no dependency changes. Matches do not write progress or rankings. Match scores are self-reported, not verified by simulation.
 
 ## Verification
+
+### Immediate loss correction (2026-12-12)
+
+Previously the match waited for both players to report no moves, so an exhausted
+player could win on points. The corrected rule closes the match on the first
+accepted terminal report. The existing revision check prevents a competing
+report from overwriting the result. Time still takes precedence at the deadline.
+No request fields, response fields or persistence formats changed.
+
+- Before the correction, four focused unit tests and two HTTP tests failed.
+  The first terminal report left the match open, and two simultaneous terminal
+  requests both returned 200 instead of one 200 and one 409.
+- After the correction, all 28 focused unit and 14 focused HTTP examples passed.
+  These include both players losing while ahead, behind, tied or scoreless,
+  both orders of concurrent terminal reports and both deadline winners.
+  Full local runs passed: 191 unit, 21 architecture, 40 integration, 20 Sort
+  seed and 24 Fit seed tests. Type checking, lint and an isolated build passed.
+- Isolated tests detected seven broken rules: delayed closure, ignoring either
+  player's loss, dropping points, reversing the deadline winner, missing
+  a draw and reopening play. Reordering equivalent checks passed both focused suites.
+
+### Initial implementation (2026-12-11)
 
 - Before implementation the two initial unit suites could not resolve the new
   modules. Ten HTTP scenarios returned 404 because the routes did not exist.

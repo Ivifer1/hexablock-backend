@@ -166,3 +166,11 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - The server accepts reported totals and does not validate moves. Neither personal
   records nor the friends leaderboard store these results.
 - Scope and checks: [change record](docs/ai/change-records/feat__sort-online-match.md).
+
+## Immediate loss in online matches (2026-12-12)
+
+- The user clarified that running out of moves immediately ends the match in
+  the opponent's favor, even if the losing player has more points.
+- Codex corrected the domain rule, OpenAPI descriptions, documentation and
+  tests, including simultaneous reports against a disposable local database.
+  See the [verification record](docs/ai/change-records/feat__sort-online-match.md).

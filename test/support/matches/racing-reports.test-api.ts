@@ -20,6 +20,8 @@ export class RacingReportsTestAPI {
   private elapsed = 182999;
   private secondAttemptAt = 182999;
   private outcome!: PromiseSettledResult<unknown>[];
+  private closedRevision!: number;
+  private finalReports!: { player: UserId; score: number }[];
 
   private readonly access = new MatchAccess(
     {
@@ -71,12 +73,53 @@ export class RacingReportsTestAPI {
     ]);
   }
 
-  thenBothScoresRemain() {
+  givenAnaReportsFirst() {
+    this.finalReports = [
+      { player: this.ana, score: 90 },
+      { player: this.luis, score: 85 },
+    ];
+    return this;
+  }
+
+  givenLuisReportsFirst() {
+    this.finalReports = [
+      { player: this.luis, score: 85 },
+      { player: this.ana, score: 90 },
+    ];
+    return this;
+  }
+
+  async whenBothReportNoMoves() {
+    this.outcome = await Promise.allSettled(
+      this.finalReports.map(({ player, score }) =>
+        this.report(player, score, true),
+      ),
+    );
+  }
+
+  thenOnlyFirstLossCounts(winner: 'ana' | 'luis', ana: number, luis: number) {
+    expect(this.outcome).toMatchObject([
+      { status: 'fulfilled' },
+      { status: 'rejected', reason: { code: ErrorCode.MatchConflict } },
+    ]);
+    expect(this.stored.closed).toBe(true);
+    expect(this.stored.winner().get().toString()).toBe(winner);
+    expect(this.stored.players.map((p) => p.score.toNumber())).toEqual([
+      ana,
+      luis,
+    ]);
+    const [first, second] = this.finalReports;
+    expect(this.stored.player(first.player).finished).toBe(true);
+    expect(this.stored.player(second.player).finished).toBe(false);
+  }
+
+  thenLuisWinsWithBothScoresRetained() {
     expect(this.outcome.map((result) => result.status)).toEqual([
       'fulfilled',
       'fulfilled',
     ]);
-    expect(this.stored.closed).toBe(false);
+    expect(this.stored.closed).toBe(true);
+    expect(this.stored.winner().get().toString()).toBe('luis');
     expect(
       this.stored.players.map((p) => [p.score.toNumber(), p.finished]),
     ).toEqual([
@@ -85,24 +128,33 @@ export class RacingReportsTestAPI {
     ]);
   }
 
-  async whenFrozenLeaderTriesToReopen() {
-    const revision = this.stored.revision.toNumber();
-    for (const sequence of [1, 2]) {
-      await expect(
-        this.report(this.ana, 100, false, sequence),
-      ).rejects.toMatchObject({ code: ErrorCode.MatchConflict });
-    }
-    expect(this.stored.revision.toNumber()).toBe(revision);
+  async givenAnaRanOutOfMoves() {
+    await this.report(this.luis, 85, false);
+    await this.report(this.ana, 90, true);
+    this.closedRevision = this.stored.revision.toNumber();
   }
-  async thenFrozenLeaderWinsAtDeadline() {
+
+  async whenAnaTriesToReopen() {
+    this.outcome = await Promise.allSettled([
+      this.report(this.ana, 100, false, 1),
+      this.report(this.ana, 100, false, 2),
+    ]);
+  }
+
+  async thenLuisStillWinsAtDeadline() {
+    expect(this.outcome).toMatchObject([
+      { status: 'rejected', reason: { code: ErrorCode.MatchConflict } },
+      { status: 'rejected', reason: { code: ErrorCode.MatchConflict } },
+    ]);
     this.elapsed = 183000;
     const { match } = await new GetMatch(this.access).execute({
       id: this.stored.id,
       actor: this.luis,
     });
     expect(match.closed).toBe(true);
+    expect(match.revision.toNumber()).toBe(this.closedRevision);
     expect(match.players.map((p) => p.score.toNumber())).toEqual([90, 85]);
-    expect(match.winner().get().toString()).toBe('ana');
+    expect(match.winner().get().toString()).toBe('luis');
   }
 
   thenOnlyTimelyScoreCounts() {
