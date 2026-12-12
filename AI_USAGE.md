@@ -156,6 +156,12 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - No production, dependencies, CI workflow or database changes. Test-discovery configuration is the only operational edit.
 - Verification: preserve baseline case identities and outcomes; run default tests, types, lint and dedicated runners.
 
+## Classroom test slice 02-fit (2026-12-10)
+
+- Express fit rules as business scenarios.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
 ## Timed matches between friends (2026-12-11)
 
 - Request: add a three-minute online Hexa Sort competition with independent boards,

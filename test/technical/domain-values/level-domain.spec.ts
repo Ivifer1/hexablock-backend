@@ -145,27 +145,6 @@ describe('Board and coordinate rules (FR-010, issue #28)', () => {
     });
   });
 
-  it.each([
-    { condition: 'empty', cells: [] },
-    {
-      condition: 'duplicated_by_value',
-      cells: [
-        [0, 0],
-        [0, 0],
-      ],
-    },
-  ])('should_reject_board_when_cells_are_$condition', ({ cells }) => {
-    // Given (Arrange)
-    const api = new BoardTestAPI().givenBoardCells(cells);
-    // When (Act)
-    api.whenBoardIsBuilt();
-    // Then (Assert)
-    expect(api.observedOutcome()).toEqual({
-      accepted: false,
-      code: 'INVALID_BOARD',
-    });
-  });
-
   it('should_keep_board_cells_when_input_array_changes', () => {
     // Given (Arrange)
     const api = new BoardTestAPI();
@@ -275,69 +254,6 @@ describe('Topology and common level rules (FR-010, issue #28)', () => {
       code: 'INVALID_BOARD',
     });
   });
-
-  it.each([
-    { topology: 'hex-axial', cells: [[0, 0]] },
-    {
-      topology: 'hex-axial',
-      cells: [
-        [2, 0],
-        [0, 0],
-        [1, 0],
-      ],
-    },
-    {
-      topology: 'hex-axial',
-      cells: [
-        [0, 0],
-        [1, -1],
-      ],
-    },
-    { topology: 'fake-line', cells: [[2], [0], [1]] },
-  ])(
-    'should_accept_level_when_board_is_connected ($topology, $cells)',
-    ({ topology, cells }) => {
-      // Given (Arrange)
-      const api = new LevelValidationTestAPI().givenBoard(topology, cells);
-      // When (Act)
-      api.whenLevelIsValidated();
-      // Then (Assert)
-      expect(api.observedOutcome()).toEqual({ accepted: true });
-    },
-  );
-
-  it.each([
-    {
-      topology: 'hex-axial',
-      cells: [
-        [0, 0],
-        [2, 0],
-      ],
-    },
-    {
-      topology: 'hex-axial',
-      cells: [
-        [0, 0],
-        [1, 1],
-      ],
-    },
-    { topology: 'fake-line', cells: [[0], [2]] },
-  ])(
-    'should_reject_level_when_board_cells_form_islands ($topology, $cells)',
-    ({ topology, cells }) => {
-      // Given (Arrange)
-      const api = new LevelValidationTestAPI()
-        .givenBoard(topology, cells)
-        .givenRejectingSection();
-      // When (Act)
-      api.whenLevelIsValidated();
-      // Then (Assert)
-      expect(api.observedOutcome()).toEqual({
-        accepted: false,
-        code: 'BOARD_NOT_CONNECTED',
-      });
-    },
-  );
 
   it('should_find_registered_section_when_game_id_has_the_registered_value', () => {
     // Given (Arrange)

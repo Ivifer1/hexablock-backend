@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import { GameId } from '../../../src/domain/game/game-id.js';
 import { Count } from '../../../src/domain/shared/count.js';
 import { DomainError } from '../../../src/domain/shared/domain-error.js';
@@ -12,7 +13,6 @@ import type { IBoardTopology } from '../../../src/domain/level/topology/board-to
 import { HexAxialTopology } from '../../../src/domain/level/topology/hex-axial-topology.js';
 import { HexaFitSectionValidator } from '../../../src/domain/level/fit/hexa-fit-section-validator.js';
 import { HexaSortSectionValidator } from '../../../src/domain/level/sort/hexa-sort-section-validator.js';
-import { levelFrom } from './level-fixture.js';
 import { LevelMother } from './level.mother.js';
 import { observeLevelAction, type LevelOutcome } from './level-observation.js';
 
@@ -74,6 +74,69 @@ export class LevelValidationTestAPI {
       new ConfigurableSectionValidator('fake', false),
     );
   }
+  givenSingleCellBoard(): this {
+    return this.givenBoard('hex-axial', LevelMother.boardCells('single'));
+  }
+
+  givenConnectedHexBoard(): this {
+    return this.givenBoard('hex-axial', LevelMother.boardCells('connected'));
+  }
+
+  givenConnectedDiagonalHexBoard(): this {
+    return this.givenBoard('hex-axial', LevelMother.boardCells('diagonal'));
+  }
+
+  givenConnectedLineBoard(): this {
+    return this.givenBoard('fake-line', LevelMother.boardCells('line'));
+  }
+
+  givenSeparatedHexBoard(): this {
+    return this.givenBoard(
+      'hex-axial',
+      LevelMother.boardCells('separated'),
+    ).givenRejectingSection();
+  }
+
+  givenDiagonallySeparatedHexBoard(): this {
+    return this.givenBoard(
+      'hex-axial',
+      LevelMother.boardCells('diagonally-separated'),
+    ).givenRejectingSection();
+  }
+
+  givenSeparatedLineBoard(): this {
+    return this.givenBoard(
+      'fake-line',
+      LevelMother.boardCells('separated-line'),
+    ).givenRejectingSection();
+  }
+
+  givenEmptyBoard(): this {
+    return this.givenBoard('hex-axial', LevelMother.boardCells('empty'));
+  }
+
+  givenRepeatedBoardCell(): this {
+    return this.givenBoard('hex-axial', LevelMother.boardCells('repeated'));
+  }
+
+  thenLevelShouldBeAccepted(): this {
+    expect(this.outcome).toEqual({ accepted: true });
+    return this;
+  }
+
+  thenDisconnectedBoardShouldBeRejected(): this {
+    expect(this.outcome).toEqual({
+      accepted: false,
+      code: 'BOARD_NOT_CONNECTED',
+    });
+    return this;
+  }
+
+  thenInvalidBoardShouldBeRejected(): this {
+    expect(this.outcome).toEqual({ accepted: false, code: 'INVALID_BOARD' });
+    return this;
+  }
+
   givenBoard(topology: string, cells: readonly (readonly number[])[]): this {
     this.input.board = { topology, cells: cells.map((c) => [...c]) };
     if (topology === 'fake-line')
@@ -117,7 +180,7 @@ export class LevelValidationTestAPI {
   }
   whenLevelIsValidated(): this {
     this.outcome = observeLevelAction(() => {
-      this.level = levelFrom(this.input, {
+      this.level = LevelMother.commonCandidate(this.input, {
         sectionKey: () => SectionKey.of(this.section),
       });
       this.validator.validate(this.level);
