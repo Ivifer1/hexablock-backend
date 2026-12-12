@@ -4,6 +4,7 @@ import { getModelToken, MongooseModule } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { AuthController } from '../../adapters/http/auth/auth.controller.js';
 import {
+  CHECK_USERNAME_AVAILABILITY_USE_CASE,
   GET_CURRENT_USER_USE_CASE,
   LOGIN_USE_CASE,
   REGISTER_USE_CASE,
@@ -22,6 +23,7 @@ import { IClock } from '../../application/ports/clock.js';
 import { IPasswordHasher } from '../../application/ports/password-hasher.js';
 import { ITokenIssuer } from '../../application/ports/token-issuer.js';
 import { IUserRepository } from '../../application/ports/user-repository.js';
+import { CheckUsernameAvailabilityUseCase } from '../../application/use-cases/check-username-availability.use-case.js';
 import { GetCurrentUserUseCase } from '../../application/use-cases/get-current-user.use-case.js';
 import { LoginUseCase } from '../../application/use-cases/login.use-case.js';
 import { RegisterUseCase } from '../../application/use-cases/register.use-case.js';
@@ -87,6 +89,12 @@ import {
     {
       provide: GET_CURRENT_USER_USE_CASE,
       useFactory: (users: IUserRepository) => new GetCurrentUserUseCase(users),
+      inject: [USER_REPOSITORY],
+    },
+    {
+      provide: CHECK_USERNAME_AVAILABILITY_USE_CASE,
+      useFactory: (users: IUserRepository) =>
+        new CheckUsernameAvailabilityUseCase(users),
       inject: [USER_REPOSITORY],
     },
   ],

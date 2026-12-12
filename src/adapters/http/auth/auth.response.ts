@@ -16,6 +16,11 @@ export interface AuthResponse {
   readonly expiresIn: number;
 }
 
+export interface UsernameAvailabilityResponse {
+  readonly username: string;
+  readonly available: boolean;
+}
+
 export function toUserResponse(user: User): UserResponse {
   return {
     id: user.id.toString(),

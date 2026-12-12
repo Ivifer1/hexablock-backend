@@ -4,6 +4,7 @@ type Model =
   | 'Health'
   | 'Credentials'
   | 'AuthResult'
+  | 'UsernameAvailability'
   | 'User'
   | 'Error'
   | 'BadRequest'
@@ -163,6 +164,21 @@ export const apiSchemas: Record<Model, SchemaObject> = {
         format: 'password',
         description:
           'At least 8 user-perceived characters (grapheme clusters).',
+      },
+    },
+  },
+  UsernameAvailability: {
+    type: 'object',
+    required: ['username', 'available'],
+    properties: {
+      username: {
+        type: 'string',
+        pattern: '^[a-z0-9_]{3,20}$',
+        example: 'puzzle_player',
+      },
+      available: {
+        type: 'boolean',
+        example: true,
       },
     },
   },

@@ -5,6 +5,7 @@ import {
   HttpCode,
   Inject,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -13,6 +14,7 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import type { IUseCase } from '../../../application/use-case.js';
@@ -20,6 +22,10 @@ import type {
   AuthResult,
   Credentials,
 } from '../../../application/use-cases/auth.models.js';
+import type {
+  CheckUsernameAvailabilityInput,
+  UsernameAvailability,
+} from '../../../application/use-cases/check-username-availability.use-case.js';
 import type { CurrentUserInput } from '../../../application/use-cases/get-current-user.use-case.js';
 import type { User } from '../../../domain/user/user.js';
 import { UserId } from '../../../domain/user/user-id.js';
@@ -28,14 +34,16 @@ import {
   AuthResponse,
   toAuthResponse,
   toUserResponse,
+  UsernameAvailabilityResponse,
   UserResponse,
 } from './auth.response.js';
 import {
+  CHECK_USERNAME_AVAILABILITY_USE_CASE,
   GET_CURRENT_USER_USE_CASE,
   LOGIN_USE_CASE,
   REGISTER_USE_CASE,
 } from './auth.tokens.js';
-import { parseCredentials } from './credentials.request.js';
+import { parseCredentials, parseUsernameQuery } from './credentials.request.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { ApiHttpError, jwtSchemeName, schemaRef } from '../openapi.schemas.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
@@ -52,6 +60,11 @@ export class AuthController {
     private readonly loginUser: IUseCase<Credentials, AuthResult>,
     @Inject(GET_CURRENT_USER_USE_CASE)
     private readonly currentUser: IUseCase<CurrentUserInput, User>,
+    @Inject(CHECK_USERNAME_AVAILABILITY_USE_CASE)
+    private readonly checkUsernameAvailability: IUseCase<
+      CheckUsernameAvailabilityInput,
+      UsernameAvailability
+    >,
   ) {}
 
   // UC-001. POST answers 201 Created by default.
@@ -85,6 +98,26 @@ export class AuthController {
   async login(@Body() body: unknown): Promise<AuthResponse> {
     const result = await this.loginUser.execute(parseCredentials(body));
     return toAuthResponse(result.user, result.accessToken);
+  }
+
+  @Get('availability')
+  @ApiOperation({ summary: 'Check whether a username is available to register' })
+  @ApiQuery({
+    name: 'username',
+    required: true,
+    description: 'Candidate username (3–20 lowercase letters, digits or _).',
+    example: 'jugador_01',
+  })
+  @ApiOkResponse({
+    description: 'Username availability status.',
+    schema: schemaRef('UsernameAvailability'),
+  })
+  @ApiHttpError(400, 'Missing or invalid username query parameter.')
+  async availability(
+    @Query('username') rawUsername: unknown,
+  ): Promise<UsernameAvailabilityResponse> {
+    const username = parseUsernameQuery(rawUsername);
+    return this.checkUsernameAvailability.execute({ username });
   }
 
   // UC-003. Private route: JwtAuthGuard rejects requests without a valid token.
