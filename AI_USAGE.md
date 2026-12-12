@@ -211,3 +211,15 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Clarify score submission scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Classroom test slice 11-case-catalogue (2026-12-10)
+
+- Document reviewed given when then cases.
+- Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
+- Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
+
+## Test catalogue navigation (2026-12-10)
+
+- Link the main README test section to the case catalogue and support guide.
+- Distinguish default domain/application/technical checks from separate architecture, integration and seed commands.
+- Documentation-only change; verify local links, existing script names and unchanged content outside the test section.
