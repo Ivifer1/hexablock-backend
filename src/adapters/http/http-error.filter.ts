@@ -17,6 +17,21 @@ interface HttpError {
 
 // One entry per error code that reaches HTTP. A new code is a new entry.
 const DOMAIN_ERRORS: Partial<Record<ErrorCode, HttpError>> = {
+  [ErrorCode.MatchForbidden]: {
+    statusCode: 403,
+    error: 'Forbidden',
+    message: 'An accepted friendship is required',
+  },
+  [ErrorCode.MatchNotFound]: {
+    statusCode: 404,
+    error: 'Not Found',
+    message: 'Match not found',
+  },
+  [ErrorCode.MatchConflict]: {
+    statusCode: 409,
+    error: 'Conflict',
+    message: 'Match update conflicts with the current state',
+  },
   [ErrorCode.AdministratorRoleRequired]: {
     statusCode: 403,
     error: 'Forbidden',
@@ -66,6 +81,36 @@ const DOMAIN_ERRORS: Partial<Record<ErrorCode, HttpError>> = {
     statusCode: 401,
     error: 'Unauthorized',
     message: 'Authentication required',
+  },
+  [ErrorCode.SelfFriendshipNotAllowed]: {
+    statusCode: 400,
+    error: 'Bad Request',
+    message: 'You cannot invite yourself as a friend',
+  },
+  [ErrorCode.UserNotFound]: {
+    statusCode: 404,
+    error: 'Not Found',
+    message: 'User not found',
+  },
+  [ErrorCode.FriendshipNotFound]: {
+    statusCode: 404,
+    error: 'Not Found',
+    message: 'Friendship not found',
+  },
+  [ErrorCode.FriendshipAlreadyExists]: {
+    statusCode: 409,
+    error: 'Conflict',
+    message: 'Friendship or invitation already exists',
+  },
+  [ErrorCode.FriendshipAlreadyAccepted]: {
+    statusCode: 409,
+    error: 'Conflict',
+    message: 'Friendship invitation is already accepted',
+  },
+  [ErrorCode.FriendshipActionForbidden]: {
+    statusCode: 403,
+    error: 'Forbidden',
+    message: 'Not allowed to perform this friendship action',
   },
 };
 
