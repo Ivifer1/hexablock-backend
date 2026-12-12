@@ -1,4 +1,6 @@
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { BoardSnapshot } from '../../../src/domain/matches/match-values.js';
+import { DomainError } from '../../../src/domain/shared/domain-error.js';
 import { MatchTestAPI } from '../../support/matches/match.test-api.js';
 
 describe('Three-minute match', () => {
@@ -230,5 +232,51 @@ describe('Three-minute match', () => {
     api.whenAnaReusesTheSameResult();
 
     api.thenAnaKeepsAcceptedScore(45);
+  });
+
+  it('should_store_and_return_board_snapshot_when_player_reports_score', () => {
+    const cells = [
+      { key: '0,0', tokens: ['rose', 'rose'] },
+      { key: '1,0', tokens: ['emerald'] },
+    ];
+    const api = new MatchTestAPI().givenBothReady();
+
+    api.whenReporting('ana', 1, 25, false, cells);
+
+    api.thenScores(25, 0).thenBoardSnapshot('ana', cells).thenPlaying();
+  });
+
+  it('should_treat_identical_report_with_same_board_as_idempotent', () => {
+    const cells = [{ key: '0,0', tokens: ['blue', 'amber'] }];
+    const api = new MatchTestAPI()
+      .givenBothReady()
+      .givenReport('ana', 1, 25, false, cells);
+
+    api.whenReporting('ana', 1, 25, false, cells);
+
+    api.thenScores(25, 0).thenBoardSnapshot('ana', cells).thenPlaying();
+  });
+
+  it('should_reject_same_sequence_when_board_snapshot_differs', () => {
+    const api = new MatchTestAPI()
+      .givenBothReady()
+      .givenReport('ana', 1, 25, false, [{ key: '0,0', tokens: ['blue'] }]);
+
+    api.whenReporting('ana', 1, 25, false, [{ key: '0,0', tokens: ['rose'] }]);
+
+    api.thenAnaKeepsAcceptedScore(25);
+  });
+
+  it('should_reject_board_snapshot_exceeding_cell_or_token_limits', () => {
+    const tooManyCells = Array.from({ length: 65 }, (_, i) => ({
+      key: `${i},0`,
+      tokens: ['rose'],
+    }));
+    const tooManyTokens = [
+      { key: '0,0', tokens: Array.from({ length: 33 }, () => 'rose') },
+    ];
+
+    expect(() => BoardSnapshot.of(tooManyCells)).toThrow(DomainError);
+    expect(() => BoardSnapshot.of(tooManyTokens)).toThrow(DomainError);
   });
 });

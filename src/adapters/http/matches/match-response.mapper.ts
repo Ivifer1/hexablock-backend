@@ -33,6 +33,14 @@ export class MatchResponseMapper {
         score: player.score.toNumber(),
         finished: player.finished,
         abandoned: player.abandoned,
+        board: player.board.isPresent()
+          ? {
+              cells: player.board.get().toCells().map((cell) => ({
+                key: cell.key,
+                tokens: [...cell.tokens],
+              })),
+            }
+          : null,
       })),
       winnerId: winner.isPresent() ? winner.get().toString() : null,
     };
