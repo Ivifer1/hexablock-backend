@@ -1,7 +1,12 @@
 import { expect } from 'vitest';
 import { UserId } from '../../../src/domain/user/user-id.js';
 import { Score } from '../../../src/domain/score/score.js';
-import { ScoreSequence } from '../../../src/domain/matches/match-values.js';
+import {
+  BoardSnapshot,
+  type BoardSnapshotCell,
+  ScoreSequence,
+} from '../../../src/domain/matches/match-values.js';
+import { Optional } from '../../../src/domain/shared/optional.js';
 import { ErrorCode } from '../../../src/domain/shared/error-code.js';
 import { DomainError } from '../../../src/domain/shared/domain-error.js';
 import { MatchMother } from './match.mother.js';
@@ -82,13 +87,20 @@ export class MatchTestAPI {
     return this.whenReporting(player, previous + 1, total, true);
   }
 
-  givenReport(name: Player, sequence: number, score: number, finished = false) {
+  givenReport(
+    name: Player,
+    sequence: number,
+    score: number,
+    finished = false,
+    board?: readonly BoardSnapshotCell[],
+  ) {
     this.match = this.match.report(
       UserId.of(name),
       {
         sequence: ScoreSequence.of(sequence),
         score: Score.of(score),
         finished,
+        board: board ? Optional.of(BoardSnapshot.of(board)) : Optional.empty(),
       },
       this.time,
     );
@@ -100,12 +112,21 @@ export class MatchTestAPI {
     sequence: number,
     score: number,
     finished = false,
+    board?: readonly BoardSnapshotCell[],
   ) {
     try {
-      this.givenReport(name, sequence, score, finished);
+      this.givenReport(name, sequence, score, finished, board);
     } catch (error) {
       this.error = error;
     }
+    return this;
+  }
+
+  thenBoardSnapshot(name: Player, expected: readonly BoardSnapshotCell[]) {
+    expect(this.error).toBeUndefined();
+    const board = this.match.player(UserId.of(name)).board;
+    expect(board.isPresent()).toBe(true);
+    expect(board.get().toCells()).toEqual(BoardSnapshot.of(expected).toCells());
     return this;
   }
 

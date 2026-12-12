@@ -6,6 +6,7 @@ import { ErrorCode } from '../shared/error-code.js';
 import { Optional } from '../shared/optional.js';
 import type { UserId } from '../user/user-id.js';
 import {
+  type BoardSnapshot,
   type MatchId,
   MatchRevision,
   type MatchSeed,
@@ -22,12 +23,14 @@ export interface ScoreReport {
   readonly sequence: ScoreSequence;
   readonly score: Score;
   readonly finished: boolean;
+  readonly board?: Optional<BoardSnapshot>;
 }
 
 export interface MatchPlayer extends ScoreReport {
   readonly userId: UserId;
   readonly ready: boolean;
   readonly abandoned: boolean;
+  readonly board: Optional<BoardSnapshot>;
 }
 
 type Pair = readonly [MatchPlayer, MatchPlayer];
@@ -39,6 +42,7 @@ function entrant(userId: UserId): MatchPlayer {
     score: Score.of(0),
     finished: false,
     abandoned: false,
+    board: Optional.empty(),
   };
 }
 
@@ -162,10 +166,15 @@ export class Match {
   report(actor: UserId, report: ScoreReport, now: Date) {
     const player = this.player(actor);
     if (report.sequence.isInitial()) conflict();
+    const nextBoard = report.board ?? Optional.empty();
+    const sameBoard =
+      nextBoard.isPresent() === player.board.isPresent() &&
+      (!nextBoard.isPresent() || nextBoard.get().equals(player.board.get()));
     if (
       report.sequence.equals(player.sequence) &&
       report.finished === player.finished &&
-      report.score.toNumber() === player.score.toNumber()
+      report.score.toNumber() === player.score.toNumber() &&
+      sameBoard
     )
       return this;
     if (
@@ -183,6 +192,7 @@ export class Match {
         score: report.score,
         sequence: report.sequence,
         finished: report.finished,
+        board: nextBoard,
       },
       this.window,
       report.finished,
