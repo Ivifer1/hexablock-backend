@@ -87,3 +87,16 @@ See [the integration guide](../integration/README.md) for disposable-database se
 - Unit scenarios do not prove JWT, HTTP serialization, permissions or deployment. Integration covers only its named scenarios.
 - Integration also selects the retained authentication-admission regressions with disposable MongoDB and a controlled hasher.
 - Production, dependencies and lockfile are unchanged by this organization.
+
+## Folder navigation
+
+See the [test overview](../README.md) for the reviewed case catalogue.
+
+- [auth-limits/](auth-limits/README.md)
+- [fit-seed/](fit-seed/README.md)
+- [integration/](integration/README.md)
+- [leaderboard/](leaderboard/README.md)
+- [levels/](levels/README.md)
+- [progress/](progress/README.md)
+- [scores/](scores/README.md)
+- [seed/](seed/README.md)

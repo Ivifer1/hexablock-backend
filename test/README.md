@@ -243,3 +243,13 @@ npm run test:seed
 
 `npm test` selects domain, application and retained technical suites. Integration uses disposable
 resources; see its [setup guide](integration/README.md). No live service or real player data is needed.
+
+## Folder guides
+
+- [application/](application/README.md)
+- [architecture/](architecture/README.md)
+- [bootstrap/](bootstrap/README.md)
+- [domain/](domain/README.md)
+- [integration/](integration/README.md)
+- [support/](support/README.md)
+- [technical/](technical/README.md)
