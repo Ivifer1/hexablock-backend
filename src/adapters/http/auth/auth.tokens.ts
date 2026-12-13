@@ -3,3 +3,4 @@
 export const REGISTER_USE_CASE = Symbol('RegisterUseCase');
 export const LOGIN_USE_CASE = Symbol('LoginUseCase');
 export const GET_CURRENT_USER_USE_CASE = Symbol('GetCurrentUserUseCase');
+export const TOKEN_VERIFIER = Symbol('ITokenVerifier');

@@ -3,14 +3,17 @@ import { DomainError } from '../../domain/shared/domain-error.js';
 import { ErrorCode } from '../../domain/shared/error-code.js';
 import type { UserId } from '../../domain/user/user-id.js';
 import type { IFriendshipRepository } from '../ports/friendship-repository.js';
+import type { IUseCase } from '../use-case.js';
 
-export class RemoveFriendUseCase {
+export interface RemoveFriendInput {
+  readonly actorId: UserId;
+  readonly friendshipId: FriendshipId;
+}
+
+export class RemoveFriendUseCase implements IUseCase<RemoveFriendInput, void> {
   constructor(private readonly friendships: IFriendshipRepository) {}
 
-  async execute(input: {
-    readonly actorId: UserId;
-    readonly friendshipId: FriendshipId;
-  }): Promise<void> {
+  async execute(input: RemoveFriendInput): Promise<void> {
     const found = await this.friendships.findById(input.friendshipId);
     if (!found.isPresent()) {
       throw new DomainError(ErrorCode.FriendshipNotFound);

@@ -8,6 +8,7 @@ import type { Username } from '../../domain/user/username.js';
 import type { IClock } from '../ports/clock.js';
 import type { IFriendshipRepository } from '../ports/friendship-repository.js';
 import type { IUserRepository } from '../ports/user-repository.js';
+import type { IUseCase } from '../use-case.js';
 
 export interface FriendSummary {
   readonly friendshipId: FriendshipId;
@@ -17,17 +18,21 @@ export interface FriendSummary {
   readonly acceptedAt: Date | null;
 }
 
-export class SendFriendInvitationUseCase {
+export interface SendFriendInvitationInput {
+  readonly requesterId: UserId;
+  readonly targetUsername: Username;
+}
+
+export class SendFriendInvitationUseCase
+  implements IUseCase<SendFriendInvitationInput, FriendSummary>
+{
   constructor(
     private readonly users: Pick<IUserRepository, 'findByUsername'>,
     private readonly friendships: IFriendshipRepository,
     private readonly clock: IClock,
   ) {}
 
-  async execute(input: {
-    readonly requesterId: UserId;
-    readonly targetUsername: Username;
-  }): Promise<FriendSummary> {
+  async execute(input: SendFriendInvitationInput): Promise<FriendSummary> {
     const targetOption = await this.users.findByUsername(input.targetUsername);
     if (!targetOption.isPresent()) {
       throw new DomainError(ErrorCode.UserNotFound);

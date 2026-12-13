@@ -1,4 +1,5 @@
 import type { ILeaderboardQuery, LeaderboardCandidate } from '../ports/leaderboard-query.js';
+import type { IUseCase } from '../use-case.js';
 import type { RankingScope } from '../../domain/score/ranking-scope.js';
 import { Count } from '../../domain/shared/count.js';
 import type { UserId } from '../../domain/user/user-id.js';
@@ -7,14 +8,18 @@ export interface LeaderboardEntry extends LeaderboardCandidate {
   readonly rank: Count;
 }
 
-export class GetLeaderboardUseCase {
+export interface GetLeaderboardInput {
+  readonly scope: RankingScope;
+  readonly limit: Count;
+  readonly participantIds?: readonly UserId[];
+}
+
+export class GetLeaderboardUseCase
+  implements IUseCase<GetLeaderboardInput, readonly LeaderboardEntry[]>
+{
   constructor(private readonly query: ILeaderboardQuery) {}
 
-  async execute(input: {
-    readonly scope: RankingScope;
-    readonly limit: Count;
-    readonly participantIds?: readonly UserId[];
-  }): Promise<readonly LeaderboardEntry[]> {
+  async execute(input: GetLeaderboardInput): Promise<readonly LeaderboardEntry[]> {
     const candidates = await this.query.read(
       input.scope,
       input.limit,
