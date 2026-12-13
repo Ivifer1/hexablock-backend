@@ -168,7 +168,7 @@ describe('Three-minute match', () => {
     api.thenScores(90, 10).thenWinner('luis');
   });
 
-  it('should_accept_a_score_just_before_the_match_ends', () => {
+  it('should_accept_a_score_when_submitted_just_before_the_match_ends', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
       .givenMatchIsAboutToEnd()
@@ -179,7 +179,7 @@ describe('Three-minute match', () => {
     api.thenScores(90, 0).thenPlaying();
   });
 
-  it('should_keep_the_current_score_while_the_countdown_is_running', () => {
+  it('should_keep_the_current_score_when_the_countdown_is_still_running', () => {
     const api = new MatchTestAPI()
       .givenBothReady()
       .givenCountdownIsStillRunning()
@@ -246,7 +246,7 @@ describe('Three-minute match', () => {
     api.thenScores(25, 0).thenBoardSnapshot('ana', cells).thenPlaying();
   });
 
-  it('should_treat_identical_report_with_same_board_as_idempotent', () => {
+  it('should_treat_identical_report_as_idempotent_when_board_snapshot_matches', () => {
     const cells = [{ key: '0,0', tokens: ['blue', 'amber'] }];
     const api = new MatchTestAPI()
       .givenBothReady()
@@ -267,7 +267,7 @@ describe('Three-minute match', () => {
     api.thenAnaKeepsAcceptedScore(25);
   });
 
-  it('should_reject_board_snapshot_exceeding_cell_or_token_limits', () => {
+  it('should_reject_board_snapshot_when_cell_or_token_limits_are_exceeded', () => {
     const tooManyCells = Array.from({ length: 65 }, (_, i) => ({
       key: `${i},0`,
       tokens: ['rose'],

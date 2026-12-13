@@ -72,10 +72,10 @@ describe('UC-010 PersonalBest model behavior', () => {
     'should_reject_an_invalid_score_when_given_%s',
     (value) => {
       // Given (Arrange)
-      const api = new PersonalBestTestAPI();
+      const api = new PersonalBestTestAPI().givenCandidateScore(value);
 
       // When (Act)
-      api.whenScoreIsCreated(value);
+      api.whenScoreIsCreated();
 
       // Then (Assert)
       api.thenScoreShouldBeRejected();
