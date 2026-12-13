@@ -19,19 +19,19 @@ A unit mark covers only the rule in its note, not the complete endpoint or persi
 | UC-009 Read and sync player progress | FR-003, FR-004, NFR-001, NFR-002, NFR-004 | Verified | ✓ | ✓ | selected | Business decisions plus all five variants through HTTP save/read/list and player isolation |
 | UC-010 Submit a score and receive the current personal best | FR-005, NFR-001, NFR-002, NFR-004 | Verified | ✓ | ✓ | selected | Model/scope, real Mongo best retention and HTTP score/ranking flow; not exhaustive concurrency faults |
 | UC-011 Read leaderboard | FR-006, FR-007 | Verified | ✓ | ✓ | selected | Application ranks plus selected real Mongo ordering/filtering and HTTP ranking flow |
-| [UC-012 Manage friend invitations](use-cases/UC-012-manage-friend-invitations.md) | FR-011 | Draft | ✓ | selected | selected | Invitation/access decisions and selected authenticated friendship HTTP flows |
-| [UC-013 Friends leaderboard](use-cases/UC-013-read-friends-leaderboard.md) | FR-006, FR-007, FR-012 | Draft | ✓ | selected | selected | Accepted-friend audience selection, requester inclusion and selected HTTP ranking flows |
+| [Friendships](friendships.md) | FR-011 | Draft | ✓ | selected | selected | Invitation/access decisions and selected authenticated friendship HTTP flows |
+| [Friends leaderboard](friends-leaderboard.md) | FR-006, FR-007, FR-012 | Draft | ✓ | selected | selected | Accepted-friend audience selection, requester inclusion and selected HTTP ranking flows |
 | [Online Sort extension](online-matches.md) | Extension; not a new course FR | PROPOSED | ✓ | selected | selected | Match results/timing, admission, competing reports, snapshots and selected HTTP/Mongo boundaries |
 
 Status flow: Draft → Reviewed → Approved → Implemented → Verified → Deployed.
 
-## Current evidence and specification gaps
+## Current evidence and documentation status
 
 - Business cases: [test catalogue](../../test/README.md), [friendship use cases](../../test/application/friends.use-cases.spec.ts), [friends audience](../../test/application/friends-leaderboard.use-case.spec.ts), [match domain](../../test/domain/matches/match.spec.ts), [match admission](../../test/application/matches/create-match.spec.ts) and [racing reports](../../test/application/matches/racing-reports.spec.ts).
 - Separate boundary checks: [friends E2E](../../test/friends.e2e-spec.ts), [online HTTP/Mongo/OpenAPI](../../test/integration/matches/matches.spec.ts) and [authentication admission](../../test/auth-limits.e2e-spec.ts). File presence is not a new successful execution or deployment claim.
-- UC-012 and UC-013 remain `Draft`; the online proposal remains `PROPOSED`. Do not infer approval from implemented code.
-- UC-012 restricts declining to pending invitations, but the current decline use case checks the recipient without a separate pending-state condition. UC-013 describes an `audience` response field, but the current HTTP response omits it. These specification/implementation differences remain open; this documentation update does not resolve them by changing code or approving a rule.
-- The online proposal predates optional board snapshots. The central [API contract](api-contract.md) describes their current transport shape; no proposal status was changed.
+- The friendships and friends-leaderboard guides remain `Draft`; the online proposal remains `PROPOSED`. Do not infer approval from implemented code.
+- The [friendships](friendships.md) and [friends leaderboard](friends-leaderboard.md) guides now describe actual behavior: decline checks the addressee without a separate pending-state restriction; either participant may delete a pending/accepted relationship; the ranking response omits `audience`. These are documentation corrections, not production rule changes.
+- The online guide and central [API contract](api-contract.md) both describe optional board snapshots. Formal proposal status and historical verification records are unchanged.
 
 ## Historical verification snapshot (before suite removal)
 

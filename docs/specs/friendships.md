@@ -1,8 +1,7 @@
-# UC-012 Manage friend invitations and friendships
+# Friendships
 
 | Field | Value |
 | --- | --- |
-| ID | UC-012 |
 | Primary actor | Signed-in player, via the game client |
 | Goal | Invite other players as friends, accept or decline incoming invitations, list friends, and remove friendships. |
 | Status | Draft |
@@ -18,13 +17,15 @@
 
 - The player opens the Friends view or submits a friend action (invite, accept, decline, remove).
 
+The behavior below describes the current implementation. Updating this guide does not change production rules or grant formal approval.
+
 ## Main success scenario
 
 1. **Send invitation:** The client sends `POST /api/v1/friends/invitations` with `{ username }`. The API resolves the target user by normalized username, validates no self-invite and no existing pending/accepted relationship, persists a `pending` friendship, and returns `201` with the invitation summary.
 2. **List relationships:** The client sends `GET /api/v1/friends`. The API returns `200` with `{ friends, incomingRequests, outgoingRequests }`, each exposing only public user data (`friendshipId`, `username`, `status`, `createdAt`, `acceptedAt`).
 3. **Accept invitation:** The addressee sends `POST /api/v1/friends/invitations/{friendshipId}/accept`. The API transitions status from `pending` to `accepted` with the current timestamp and returns `200`.
-4. **Decline invitation:** The addressee sends `POST /api/v1/friends/invitations/{friendshipId}/decline`. The API deletes the pending invitation and returns `204`.
-5. **Remove friend or cancel outgoing invitation:** Either participant sends `DELETE /api/v1/friends/{friendshipId}`. The API deletes the relationship and returns `204`.
+4. **Decline invitation:** The addressee sends `POST /api/v1/friends/invitations/{friendshipId}/decline`. The API checks that the caller is the addressee, deletes the relationship and returns `204`. The current action does not separately require `pending` status; it can also remove an accepted relationship.
+5. **Remove a relationship:** Either participant sends `DELETE /api/v1/friends/{friendshipId}`. The API permits either participant to delete a pending or accepted relationship and returns `204`.
 
 ## Exception flows
 
@@ -37,8 +38,8 @@
 
 ## Business rules
 
-- BR-012-1: A friendship is symmetric once `accepted` and unique per unordered pair of users.
-- BR-012-2: A player cannot invite themselves.
-- BR-012-3: Only the addressee can accept or decline a `pending` invitation.
-- BR-012-4: Either participant can remove an `accepted` friendship; the requester can cancel a `pending` outgoing invitation via `DELETE`.
-- BR-012-5: Responses never expose password hashes, roles or internal persistence fields.
+- A friendship is symmetric once `accepted` and unique per unordered pair of users.
+- A player cannot invite themselves.
+- Only the addressee can accept or decline. Accept requires `pending` status; decline checks the addressee but does not restrict status.
+- Either participant can remove a `pending` or `accepted` relationship via `DELETE`.
+- Responses never expose password hashes, roles or internal persistence fields.

@@ -7,9 +7,7 @@ Two friends play on separate boards with the same starting conditions.
 score but loses, even when ahead. Only matches that reach the deadline are
 decided by score.
 
-This is a proposed extension, not a new requirement from the course brief. The
-rules below describe the requested game. The [HTTP contract](#proposed-http-contract)
-and [backend design](../ai/change-records/feat__sort-online-match.md) describe the local implementation.
+This extension is implemented but its recorded formal proposal status remains unchanged. It is not a new requirement from the course brief. The rules and [implemented HTTP contract](#implemented-http-contract) below describe the current backend; the [backend design record](../ai/change-records/feat__sort-online-match.md) preserves its design history.
 
 ## Agreed game rules
 
@@ -50,7 +48,7 @@ deadline with those same scores, Ana wins.
 or friends leaderboard entry. The server adjudicates submitted totals and time,
 not moves. Move simulation and anti-cheat verification are outside this proposal.
 
-## Proposed HTTP contract
+## Implemented HTTP contract
 
 All paths are relative to `/api/v1`. Every operation requires a bearer token.
 The authenticated account identifies the actor. Clients poll rather than open a
@@ -62,11 +60,11 @@ socket. Only the two participants may read or change their match.
 | `GET /matches` | None | `200 { matches: [...] }` with the caller's waiting, countdown and playing matches, including invitations. |
 | `GET /matches/{id}` | None | `200` with the current match, including a final result. Reconnection uses this read. |
 | `PUT /matches/{id}/ready` | None | `200` with the match. The invitee's ready action also accepts the invitation. Repeating readiness never restarts the countdown. |
-| `PUT /matches/{id}/score` | `{ sequence, score, finished }` | `200` with the match. `finished: true` reports no moves left, saves the final total and closes the match with the opponent as winner. |
+| `PUT /matches/{id}/score` | `{ sequence, score, finished, board? }` | `200` with the match. `finished: true` reports no moves left, saves the final total and closes the match with the opponent as winner. |
 | `PUT /matches/{id}/abandon` | None | `200` with the final match. Repeating the same abandonment does not change the result. |
 
 The creator supplies a unique UUID as `matchId` and selects a `friendshipId`
-from [the friends response](use-cases/UC-012-manage-friend-invitations.md).
+from [the friends response](friendships.md).
 The server resolves the other participant; the client never supplies an actor
 or opponent account ID. The selected `levelId` must identify a public Sort
 definition. Match creation does not automatically mark the creator ready.
@@ -79,13 +77,16 @@ definition. Match creation does not automatically mark the creator ready.
 | `level`, `seed` | Full [public level](use-cases/UC-004-read-public-levels.md) snapshot and a shared integer from 1 to 2,147,483,647. The match seed takes precedence over an optional level seed. The solo target is not a victory condition. |
 | `serverNow`, `startsAt`, `deadlineAt` | UTC ISO 8601 timestamps. Until scheduled, the last two are `null`. The second ready action schedules a three-second countdown. The deadline is exactly 180 seconds after the start. |
 | `status` | `waiting`, `countdown`, `playing` or `finished`. Time alone can change the displayed phase even without a new score. |
-| `players` | Two entries, creator first: `{ userId, ready, sequence, score, finished, abandoned }`. Both start at sequence and score zero, with all flags false. |
+| `players` | Two entries, creator first: `{ userId, ready, sequence, score, finished, abandoned, board }`. Both start at sequence and score zero, with all flags false and `board: null`. |
 | `winnerId` | Winning account ID or `null`. Only a finished match with no winner is a draw. |
+
+Optional `board` is absent, `null`, or `{ cells: [{ key, tokens }] }`. Omission and `null` mean no snapshot. Limits are 64 cells, unique nonempty cell keys up to 16 characters, and at most 32 nonempty tokens per cell, each up to 24 characters. Unknown fields are rejected. Responses return each participant's accepted snapshot or `null`; snapshots do not prove legal gameplay.
+
+Ready and abandon accept an absent body or `{}` without extra fields.
 
 Scores are nonnegative safe integers. Each participant submits increasing positive
 safe-integer sequence numbers. An exact repeat of their most recent accepted
-submission returns current state without another write, including a retried final
-submission. Reusing that sequence with different data or sending an older one is
+submission (same score, finished flag and board) returns current state, including a retried final submission. Reading/applying it may still persist a deadline closure. Reusing that sequence with different data or sending an older one is
 a conflict. A new total is accepted only while that player's board is live and
 server time is in `[startsAt, deadlineAt)`. If two terminal reports race, only
 the first committed report counts. The other receives `409`. Rejected requests
