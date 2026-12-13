@@ -1,6 +1,7 @@
 import type { UserId } from '../../domain/user/user-id.js';
 import type { IFriendshipRepository } from '../ports/friendship-repository.js';
 import type { IUserRepository } from '../ports/user-repository.js';
+import type { IUseCase } from '../use-case.js';
 import type { FriendSummary } from './send-friend-invitation.use-case.js';
 
 export interface FriendsOverview {
@@ -9,13 +10,19 @@ export interface FriendsOverview {
   readonly outgoingRequests: readonly FriendSummary[];
 }
 
-export class ListFriendsUseCase {
+export interface ListFriendsInput {
+  readonly userId: UserId;
+}
+
+export class ListFriendsUseCase
+  implements IUseCase<ListFriendsInput, FriendsOverview>
+{
   constructor(
     private readonly friendships: IFriendshipRepository,
     private readonly users: Pick<IUserRepository, 'findById'>,
   ) {}
 
-  async execute(input: { readonly userId: UserId }): Promise<FriendsOverview> {
+  async execute(input: ListFriendsInput): Promise<FriendsOverview> {
     const relations = await this.friendships.findByUser(input.userId);
     const friends: FriendSummary[] = [];
     const incomingRequests: FriendSummary[] = [];

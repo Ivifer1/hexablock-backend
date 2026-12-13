@@ -1,5 +1,5 @@
-import { Module } from '@nestjs/common';
-import { getModelToken, MongooseModule } from '@nestjs/mongoose';
+import { Module, type OnModuleInit } from '@nestjs/common';
+import { getModelToken, InjectModel, MongooseModule } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { ProgressRequestMapper } from '../../adapters/http/progress/progress-request.mapper.js';
 import { ProgressController } from '../../adapters/http/progress/progress.controller.js';
@@ -102,4 +102,13 @@ export const PROGRESS_REPOSITORY = Symbol('IProgressRepository');
   ],
   exports: [PROGRESS_REPOSITORY, GameCatalog],
 })
-export class ProgressModule {}
+export class ProgressModule implements OnModuleInit {
+  constructor(
+    @InjectModel(PROGRESS_MODEL)
+    private readonly progressModel: Model<ProgressDocument>,
+  ) {}
+
+  async onModuleInit(): Promise<void> {
+    await this.progressModel.createIndexes();
+  }
+}

@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -31,6 +32,17 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { ApiHttpError, jwtSchemeName } from '../openapi.schemas.js';
 import { FriendsRequestMapper } from './friends-request.mapper.js';
+
+const FRIEND_SUMMARY_SCHEMA = {
+  type: 'object',
+  properties: {
+    friendshipId: { type: 'string', example: '665f1a2b3c4d5e6f7a8b9c0d' },
+    username: { type: 'string', example: 'player_two' },
+    status: { type: 'string', enum: ['PENDING', 'ACCEPTED'] },
+    createdAt: { type: 'string', format: 'date-time' },
+    acceptedAt: { type: 'string', format: 'date-time', nullable: true },
+  },
+};
 
 function serializeSummary(summary: FriendSummary) {
   return {
@@ -67,6 +79,14 @@ export class FriendsController {
   })
   @ApiOkResponse({
     description: 'Friends and pending incoming/outgoing invitations.',
+    schema: {
+      type: 'object',
+      properties: {
+        friends: { type: 'array', items: FRIEND_SUMMARY_SCHEMA },
+        incomingRequests: { type: 'array', items: FRIEND_SUMMARY_SCHEMA },
+        outgoingRequests: { type: 'array', items: FRIEND_SUMMARY_SCHEMA },
+      },
+    },
   })
   async list(@CurrentUser() user: AuthUser) {
     const overview = await this.listFriends.execute({
@@ -81,7 +101,20 @@ export class FriendsController {
 
   @Post('invitations')
   @ApiOperation({ summary: 'Send a friend invitation by username' })
-  @ApiCreatedResponse({ description: 'Pending friend invitation created.' })
+  @ApiBody({
+    description: 'Username of the player to invite.',
+    schema: {
+      type: 'object',
+      required: ['username'],
+      properties: {
+        username: { type: 'string', example: 'player_two' },
+      },
+    },
+  })
+  @ApiCreatedResponse({
+    description: 'Pending friend invitation created.',
+    schema: FRIEND_SUMMARY_SCHEMA,
+  })
   @ApiHttpError(400, 'Invalid username or self-invitation.')
   @ApiHttpError(404, 'Target user not found.')
   @ApiHttpError(409, 'Friendship or invitation already exists.')
@@ -98,7 +131,17 @@ export class FriendsController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Accept a pending incoming friend invitation' })
   @ApiParam({ name: 'friendshipId', required: true, type: String })
-  @ApiOkResponse({ description: 'Invitation accepted.' })
+  @ApiOkResponse({
+    description: 'Invitation accepted.',
+    schema: {
+      type: 'object',
+      properties: {
+        friendshipId: { type: 'string' },
+        status: { type: 'string', enum: ['ACCEPTED'] },
+        acceptedAt: { type: 'string', format: 'date-time', nullable: true },
+      },
+    },
+  })
   @ApiHttpError(403, 'Only the invited player can accept.')
   @ApiHttpError(404, 'Invitation not found.')
   @ApiHttpError(409, 'Invitation already accepted.')
