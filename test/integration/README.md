@@ -23,3 +23,13 @@ Each test file receives a unique database on a temporary MongoDB server. APIs re
 CI runs all three commands plus lint, typecheck and build. Architecture tests check dependency direction; they are not client/backend contract tests. Pact or an equivalent consumer/provider contract suite remains out of scope.
 
 These tests do not simulate gameplay, certify a deployed environment or real user data, or exhaustively test every possible infrastructure failure.
+
+## Folder navigation
+
+- [database/](database/README.md)
+- [http/](http/README.md)
+- [leaderboard/](leaderboard/README.md)
+- [levels/](levels/README.md)
+- [matches/](matches/README.md)
+- [progress/](progress/README.md)
+- [scores/](scores/README.md)
