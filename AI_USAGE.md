@@ -250,6 +250,13 @@ The second slice completes HTTP and MongoDB adapters, module registration,
 OpenAPI and disposable-database integration scenarios. The original feature
 branch and its worktree remain unchanged.
 
+## Backend AOP & DIP Hardening (2026-12-13)
+
+- **Branch:** `refactor/backend-aop-dip` (change record: [refactor__backend-aop-dip.md](docs/ai/change-records/refactor__backend-aop-dip.md)).
+- **Tool & model:** Antigravity (Gemini 4 Neon).
+- **Human directives & decisions:** Implement library-free AOP `LoggingTimingUseCaseDecorator` over `IUseCase`, align the remaining 7 use cases (`GetLeaderboardUseCase`, `QueryLeaderboardUseCase`, `SubmitScoreUseCase`, `ListFriendsUseCase`, `SendFriendInvitationUseCase`, `RespondFriendInvitationUseCase`, `RemoveFriendUseCase`) to `IUseCase`, introduce `ITokenVerifier` port for `JwtAuthGuard` (DIP), add `OnModuleInit` index creation in `ProgressModule`, and complete Swagger schemas on `FriendsController`.
+- **What AI produced:** Added `IUseCaseLogger` (`src/application/ports/logger.ts`), `LoggingTimingUseCaseDecorator` (`src/application/decorators/logging-timing-use-case.decorator.ts`), `StructuredUseCaseLogger` (`src/adapters/system/structured-use-case-logger.ts`), `ITokenVerifier` + `TOKEN_VERIFIER` (`token-issuer.ts`, `auth.tokens.ts`, `jwt-token-issuer.ts`, `jwt-auth.guard.ts`, `auth.module.ts`), `OnModuleInit` in `ProgressModule`, OpenAPI `@ApiBody`/response schemas in `FriendsController`, and unit tests in `test/application/logging-timing-use-case.decorator.spec.ts`.
+- **Verification:** `npm run typecheck` (0 errors), `npm run lint` (0 warnings, 0 errors on 250 files), `npm test` (18/18 files, 193/193 tests), `npm run test:architecture`, and `npm run build` all green.
 ## Live opponent board snapshots in online matches (2026-12-12)
 
 - **Branch:** `feat/online-sort-live-board` (change record: [feat__online-sort-live-board.md](docs/ai/change-records/feat__online-sort-live-board.md)).

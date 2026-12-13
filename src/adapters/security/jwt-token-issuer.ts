@@ -3,6 +3,7 @@ import {
   AccessToken,
   AuthUser,
   ITokenIssuer,
+  ITokenVerifier,
 } from '../../application/ports/token-issuer.js';
 import { Optional } from '../../domain/shared/optional.js';
 import { User } from '../../domain/user/user.js';
@@ -14,7 +15,7 @@ const ALGORITHM = 'HS256';
 // Adapter: the access token is a signed JWT. It carries who the user is
 // (sub, username, role) and never the password hash. Signing and verifying
 // live together, so the token format is defined in one place.
-export class JwtTokenIssuer implements ITokenIssuer {
+export class JwtTokenIssuer implements ITokenIssuer, ITokenVerifier {
   constructor(
     private readonly jwt: JwtService,
     private readonly expiresInSeconds: number,

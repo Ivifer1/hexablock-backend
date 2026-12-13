@@ -5,20 +5,25 @@ import { ErrorCode } from '../../domain/shared/error-code.js';
 import type { UserId } from '../../domain/user/user-id.js';
 import type { IClock } from '../ports/clock.js';
 import type { IFriendshipRepository } from '../ports/friendship-repository.js';
+import type { IUseCase } from '../use-case.js';
 
 export type FriendInvitationDecision = 'accept' | 'decline';
 
-export class RespondFriendInvitationUseCase {
+export interface RespondFriendInvitationInput {
+  readonly actorId: UserId;
+  readonly friendshipId: FriendshipId;
+  readonly decision: FriendInvitationDecision;
+}
+
+export class RespondFriendInvitationUseCase
+  implements IUseCase<RespondFriendInvitationInput, Friendship | null>
+{
   constructor(
     private readonly friendships: IFriendshipRepository,
     private readonly clock: IClock,
   ) {}
 
-  async execute(input: {
-    readonly actorId: UserId;
-    readonly friendshipId: FriendshipId;
-    readonly decision: FriendInvitationDecision;
-  }): Promise<Friendship | null> {
+  async execute(input: RespondFriendInvitationInput): Promise<Friendship | null> {
     const found = await this.friendships.findById(input.friendshipId);
     if (!found.isPresent()) {
       throw new DomainError(ErrorCode.FriendshipNotFound);

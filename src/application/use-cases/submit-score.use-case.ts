@@ -13,6 +13,7 @@ import { RankingScope } from '../../domain/score/ranking-scope.js';
 import type { UserId } from '../../domain/user/user-id.js';
 import { Optional } from '../../domain/shared/optional.js';
 import { ScoreInputError } from './score-input.error.js';
+import type { IUseCase } from '../use-case.js';
 
 export interface SubmitScoreInput {
   readonly playerId: UserId;
@@ -21,7 +22,9 @@ export interface SubmitScoreInput {
   readonly levelId: Optional<LevelId>;
 }
 
-export class SubmitScoreUseCase {
+export class SubmitScoreUseCase
+  implements IUseCase<SubmitScoreInput, PersonalBestResult>
+{
   constructor(
     private readonly catalog: IGameRankingCatalog,
     private readonly levels: Pick<ILevelRepository, 'findById'>,
