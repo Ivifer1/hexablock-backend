@@ -4,12 +4,13 @@ import type {
   IPersonalBestRepository,
   PersonalBestResult,
 } from '../ports/personal-best-repository.js';
+import { RankingScopeViolationError } from '../ranking/ranking-scope-policy.js';
 import { DomainError } from '../../domain/shared/domain-error.js';
 import { ErrorCode } from '../../domain/shared/error-code.js';
 import type { GameId } from '../../domain/game/game-id.js';
 import type { LevelId } from '../../domain/level/level-id.js';
 import type { Score } from '../../domain/score/score.js';
-import { RankingScope } from '../../domain/score/ranking-scope.js';
+import type { RankingScope } from '../../domain/score/ranking-scope.js';
 import type { UserId } from '../../domain/user/user-id.js';
 import { Optional } from '../../domain/shared/optional.js';
 import { ScoreInputError } from './score-input.error.js';
@@ -29,32 +30,15 @@ export class SubmitScoreUseCase {
   ) {}
 
   async execute(input: SubmitScoreInput): Promise<PersonalBestResult> {
-    const ranking = this.catalog.rankingFor(input.gameId);
+    const policy = this.catalog.rankingPolicyFor(input.gameId);
     let scope: RankingScope;
-
-    if (ranking === 'game') {
-      if (input.levelId.isPresent()) {
-        throw new ScoreInputError(
-          'levelId',
-          'A game ranking does not accept a level ID',
-        );
+    try {
+      scope = await policy.resolve(input.gameId, input.levelId, this.levels);
+    } catch (error) {
+      if (error instanceof RankingScopeViolationError) {
+        throw new ScoreInputError('levelId', error.message);
       }
-      scope = RankingScope.forGame(input.gameId);
-    } else {
-      if (!input.levelId.isPresent()) {
-        throw new ScoreInputError(
-          'levelId',
-          'A level ID is required for this game',
-        );
-      }
-      const level = await this.levels.findById(input.levelId.get());
-      if (!level.isPresent() || !level.get().gameId.equals(input.gameId)) {
-        throw new ScoreInputError(
-          'levelId',
-          'The level must belong to the requested game',
-        );
-      }
-      scope = RankingScope.forLevel(input.gameId, input.levelId.get());
+      throw error;
     }
 
     try {

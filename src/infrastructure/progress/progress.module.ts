@@ -18,6 +18,10 @@ import {
   BestScoreProgressModel,
   LevelProgressModel,
 } from '../../application/progress/progress-model.js';
+import {
+  GameWideRankingScopePolicy,
+  PerLevelRankingScopePolicy,
+} from '../../application/ranking/ranking-scope-policy.js';
 import { ListPlayerProgressUseCase } from '../../application/use-cases/list-player-progress.use-case.js';
 import { GetGameProgressUseCase } from '../../application/use-cases/get-game-progress.use-case.js';
 import { SyncPlayerProgressUseCase } from '../../application/use-cases/sync-player-progress.use-case.js';
@@ -44,19 +48,33 @@ export const PROGRESS_REPOSITORY = Symbol('IProgressRepository');
       provide: GameCatalog,
       useFactory: () => {
         const score = new BestScoreProgressModel();
+        const gameWideRanking = new GameWideRankingScopePolicy();
+        const perLevelRanking = new PerLevelRankingScopePolicy();
         return new GameCatalog([
-          { game: GameId.of('hexa-lines'), model: score, ranking: 'game' },
-          { game: GameId.of('hexa-merge'), model: score, ranking: 'game' },
-          { game: GameId.of('hexa-relic'), model: score, ranking: 'game' },
+          {
+            game: GameId.of('hexa-lines'),
+            model: score,
+            ranking: gameWideRanking,
+          },
+          {
+            game: GameId.of('hexa-merge'),
+            model: score,
+            ranking: gameWideRanking,
+          },
+          {
+            game: GameId.of('hexa-relic'),
+            model: score,
+            ranking: gameWideRanking,
+          },
           {
             game: GameId.of('hexa-fit'),
             model: new LevelProgressModel(Count.of(3)),
-            ranking: 'level',
+            ranking: perLevelRanking,
           },
           {
             game: GameId.of('hexa-sort'),
             model: new LevelProgressModel(Count.of(0)),
-            ranking: 'level',
+            ranking: perLevelRanking,
           },
         ]);
       },

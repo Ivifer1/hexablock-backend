@@ -47,7 +47,11 @@ export class MongoLevelRepository implements ILevelRepository {
     const document = this.mapper.toDocument(level);
     try {
       const result = await this.model
-        .replaceOne({ _id: document._id }, document, { upsert: false })
+        .replaceOne(
+          { _id: document._id, gameId: document.gameId },
+          document,
+          { upsert: false },
+        )
         .exec();
       return result.matchedCount === 1;
     } catch (error) {

@@ -72,6 +72,20 @@ export class IntegrationPersistenceMother {
     );
   }
 
+  static sortLevel(id: string, order: number, name: string): Level {
+    const source = LevelMother.documentedSort();
+    return LevelMother.sortCandidate(
+      { ...source, id, order, name: { es: name, en: name } },
+      {
+        goal: source.sort.goal.clearedStacks,
+        pieceTypes: source.sort.colors,
+        minimumHeight: source.sort.stackHeight.min,
+        maximumHeight: source.sort.stackHeight.max,
+        seed: source.sort.seed,
+      },
+    );
+  }
+
   static gameRankingCandidates() {
     return LeaderboardMother.exactTie();
   }

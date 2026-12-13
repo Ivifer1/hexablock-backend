@@ -4,12 +4,13 @@ import {
   GlobalAudiencePolicy,
   LeaderboardAudienceRegistry,
 } from '../leaderboard/leaderboard-audience.js';
+import { RankingScopeViolationError } from '../ranking/ranking-scope-policy.js';
 import type { GameId } from '../../domain/game/game-id.js';
 import type { LevelId } from '../../domain/level/level-id.js';
 import type { Optional } from '../../domain/shared/optional.js';
 import type { Count } from '../../domain/shared/count.js';
 import type { UserId } from '../../domain/user/user-id.js';
-import { RankingScope } from '../../domain/score/ranking-scope.js';
+import type { RankingScope } from '../../domain/score/ranking-scope.js';
 import { GetLeaderboardUseCase } from './get-leaderboard.use-case.js';
 
 export class LeaderboardScopeError extends Error {}
@@ -35,24 +36,19 @@ export class QueryLeaderboardUseCase {
   }) {
     const audienceKey = input.audience ?? 'global';
     const audiencePolicy = this.audiences.policyFor(audienceKey);
-    const kind = this.catalog.rankingFor(input.gameId);
+    const scopePolicy = this.catalog.rankingPolicyFor(input.gameId);
     let scope: RankingScope;
-    if (kind === 'game') {
-      if (input.levelId.isPresent())
-        throw new LeaderboardScopeError(
-          'A game ranking does not accept a level ID',
-        );
-      scope = RankingScope.forGame(input.gameId);
-    } else {
-      if (!input.levelId.isPresent())
-        throw new LeaderboardScopeError('A level ID is required for this game');
-      const levelId = input.levelId.get();
-      const level = await this.levels.findById(levelId);
-      if (!level.isPresent() || !level.get().gameId.equals(input.gameId))
-        throw new LeaderboardScopeError(
-          'The level must belong to the requested game',
-        );
-      scope = RankingScope.forLevel(input.gameId, levelId);
+    try {
+      scope = await scopePolicy.resolve(
+        input.gameId,
+        input.levelId,
+        this.levels,
+      );
+    } catch (error) {
+      if (error instanceof RankingScopeViolationError) {
+        throw new LeaderboardScopeError(error.message);
+      }
+      throw error;
     }
     const allowedParticipants =
       await audiencePolicy.resolveAllowedParticipants(input.requesterId);
