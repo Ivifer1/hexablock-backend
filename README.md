@@ -27,6 +27,8 @@ For example, online-match application logic depends on `IMatchRepository`, while
 
 The four layers separate business rules, use-case orchestration, external adapters and runtime configuration. Dependencies point inward; arrows do not represent HTTP request order. The image is a simplified overview, while the link opens the detailed view.
 
+Editable source for all three backend views: [backend-diagrams.drawio](docs/diagrams/backend-diagrams.drawio). Open it in diagrams.net to edit the class diagram or either Clean Architecture view.
+
 ## Game data and extensibility
 
 The backend stores and validates game data; the mobile client owns the game engine and level builder. Level definitions share a common format and use a `gameId`-specific section. See the [level format](docs/specs/level-format.md) and [extensibility guide](docs/EXTENSIBILITY.md).
