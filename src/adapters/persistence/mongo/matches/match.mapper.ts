@@ -1,5 +1,6 @@
 import { FriendshipId } from '../../../../domain/friendship/friendship-id.js';
 import {
+  BoardSnapshot,
   MatchId,
   MatchRevision,
   MatchSeed,
@@ -21,6 +22,14 @@ function savePlayer(player: MatchPlayer): PlayerDocument {
     score: player.score.toNumber(),
     finished: player.finished,
     abandoned: player.abandoned,
+    board: player.board.isPresent()
+      ? {
+          cells: player.board.get().toCells().map((cell) => ({
+            key: cell.key,
+            tokens: [...cell.tokens],
+          })),
+        }
+      : null,
   };
 }
 
@@ -32,6 +41,9 @@ function loadPlayer(player: PlayerDocument): MatchPlayer {
     score: Score.of(player.score),
     finished: player.finished,
     abandoned: player.abandoned,
+    board: player.board
+      ? Optional.of(BoardSnapshot.of(player.board.cells))
+      : Optional.empty(),
   };
 }
 

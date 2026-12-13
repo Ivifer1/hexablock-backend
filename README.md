@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/Ivifer1/hexablock-backend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivifer1/hexablock-backend/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-business%20%7C%20architecture%20%7C%20integration-blue)](#tests)
-[![License](https://img.shields.io/badge/license-Academic%20project-lightgrey)](#license)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-REST API for HexaBlock Suite. It manages player accounts, saved progress, personal bests, leaderboards and level definitions.
+REST API for HexaBlock Suite. It manages player accounts, saved progress, personal bests, leaderboards, level definitions, friendships and online Hexa Sort matches.
 
 **Stack:** Node.js 24 · TypeScript · NestJS · MongoDB · Mongoose
 
@@ -12,7 +12,22 @@ REST API for HexaBlock Suite. It manages player accounts, saved progress, person
 
 The backend follows Clean Architecture. Dependencies point inward: infrastructure → adapters → application → domain.
 
-<!-- Architecture diagram: add the exported diagram here. -->
+| Layer | Responsibility | Examples |
+| --- | --- | --- |
+| Domain | Business rules and state transitions, independent of frameworks. | `User`, `Friendship`, `Level`, `Progress`, `Match` |
+| Application | Coordinate use cases and declare the contracts they require. | `RegisterUseCase`, `SyncPlayerProgressUseCase`, `MatchAccess`, `IMatchRepository` |
+| Adapters | Translate HTTP and persistence data; implement application contracts. | HTTP controllers, Mongo repositories, `JwtTokenIssuer` |
+| Infrastructure | Configure the runtime and inject concrete implementations. | `AppModule`, `MatchesModule`, database connection and HTTP setup |
+
+For example, online-match application logic depends on `IMatchRepository`, while the Mongo adapter implements that contract. The composition root wires them together; the domain does not depend on HTTP or MongoDB.
+
+![Backend Clean Architecture overview](docs/diagrams/backend-clean-architecture.png)
+
+[Open the detailed backend architecture diagram in diagrams.net](https://app.diagrams.net/#G17rOrqKWOJ-b48e29VrnZKQjL8Ems_jBf#%7B%22pageId%22%3A%22tg3XViys7dLc70BvLtuJ%22%7D)
+
+The four layers separate business rules, use-case orchestration, external adapters and runtime configuration. Dependencies point inward; arrows do not represent HTTP request order. The image is a simplified overview, while the link opens the detailed view.
+
+Editable source for all three backend views: [backend-diagrams.drawio](docs/diagrams/backend-diagrams.drawio). Open it in diagrams.net to edit the class diagram or either Clean Architecture view.
 
 ## Game data and extensibility
 
@@ -42,9 +57,13 @@ Repository and Registry describe architectural roles, not additional GoF pattern
 | Interface segregation | [Progress catalog](src/application/game-catalog.ts): `modelFor(game: GameId): IProgressModel` | Progress consumers do not depend on the separate ranking capability. |
 | Dependency inversion | [RegisterUseCase](src/application/use-cases/register.use-case.ts): `private readonly users: IUserRepository` | Application logic depends on a port, not Mongoose. |
 
-## Diagrams
+## Class diagram
 
-<!-- Class diagram: add the exported image here. Editable source belongs in docs/. -->
+![Backend class diagram](docs/diagrams/backend-class-diagram.png)
+
+[Open the backend class diagram in diagrams.net](https://app.diagrams.net/#G17rOrqKWOJ-b48e29VrnZKQjL8Ems_jBf#%7B%22pageId%22%3A%22bA3dI0S3Rlv8KZvRCTP8%22%7D)
+
+Selected classes and interfaces model accounts, levels, progress, rankings, friendships and online matches. Their relationships highlight interchangeable strategies and the contracts connecting use cases to external adapters.
 
 ## AOP
 
@@ -81,7 +100,12 @@ npm run typecheck
 npm run build
 ```
 
-Business tests use Object Mother → Test API → Given/When/Then stories with in-memory doubles and no database or network. Separate suites check architecture boundaries, HTTP/progress integration with disposable MongoDB, and Fit/Sort seeds. See the [testing guide](test/support/README.md). Integration tests may download a MongoDB binary; they do not use the production database.
+`npm test` runs domain, application and retained technical tests without a database or network through the test subjects. Business scenarios use Given/When/Then, with Object Mothers supplying examples and Testing APIs handling setup and assertions.
+
+- [Test cases](test/README.md): Given/When/Then tables, expected outcomes and links to the reviewed scenarios.
+- [Test support guide](test/support/README.md): folder organization and the responsibilities of Mothers, Testing APIs and clean tests.
+
+Architecture checks, HTTP/persistence integration and Fit/Sort seed tests run through their separate commands above. Integration uses disposable MongoDB and may download its binary; it never uses the production database.
 
 ## AI usage
 
@@ -93,4 +117,4 @@ Work on a branch and open a pull request to `main`. Use Conventional Commits in 
 
 ## License
 
-Academic project.
+Licensed under the [MIT License](LICENSE).

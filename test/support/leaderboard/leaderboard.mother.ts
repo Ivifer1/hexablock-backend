@@ -1,3 +1,8 @@
+import type { LeaderboardCandidate } from '../../../src/application/ports/leaderboard-query.js';
+import { AchievedAt } from '../../../src/domain/score/achieved-at.js';
+import { Score } from '../../../src/domain/score/score.js';
+import { Username } from '../../../src/domain/user/username.js';
+import { LevelOperationsMother } from '../levels/level-operations.mother.js';
 export interface CandidateExample {
   readonly username: string;
   readonly score: number;
@@ -16,6 +21,23 @@ export interface RankingLevelExample {
 }
 
 export class LeaderboardMother {
+  static candidates(
+    examples: readonly CandidateExample[],
+  ): LeaderboardCandidate[] {
+    return examples.map((example) => ({
+      username: Username.of(example.username),
+      score: Score.of(example.score),
+      achievedAt: AchievedAt.of(new Date(example.achievedAt)),
+    }));
+  }
+  static storedLevel(example: RankingLevelExample) {
+    return LevelOperationsMother.definition(
+      example.id,
+      example.gameId,
+      'Ranking level',
+    );
+  }
+
   static exactTie(): CandidateExample[] {
     return [
       { username: 'alice', score: 120, achievedAt: '2026-11-01T10:00:00.000Z' },

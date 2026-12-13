@@ -8,10 +8,10 @@ documentation generated from the code must match this contract; when one changes
 - Base path: `/api/v1`. `GET /health` stays outside it. When enabled, `/docs` and `/docs-json` are also outside the API prefix and show only the implemented routes.
 - JSON in and out. Field names in `camelCase`.
 - Authentication: `Authorization: Bearer <accessToken>` on the routes marked 🔒. 🔑 means admin only.
-- Every variant is addressed by its `gameId` (`hexa-lines`, `hexa-fit`, `hexa-sort`, `hexa-merge`). No route names a
+- Every variant is addressed by its `gameId` (`hexa-lines`, `hexa-fit`, `hexa-sort`, `hexa-merge`, `hexa-relic`). No route names a
   variant: a new variant is a new `gameId`, not a new route.
 - Each `gameId` is registered once with independent progress behavior and ranking scope. **Best-score progress and
-  game-wide ranking** apply to `hexa-lines` and `hexa-merge`; **level progress and per-level ranking** apply to
+  game-wide ranking** apply to `hexa-lines`, `hexa-merge` and `hexa-relic`; **level progress and per-level ranking** apply to
   `hexa-fit` and `hexa-sort`. An unknown `gameId` returns `404`.
 - Dates are ISO 8601 strings in UTC.
 
@@ -41,9 +41,10 @@ Validation errors (`400`) add `details`, one entry per invalid field:
 |---|---|
 | `400` | Invalid body or query, including a level that breaks the [level format](level-format.md) rules |
 | `401` | Missing, invalid or expired token; wrong credentials |
-| `403` | Valid token without the required role |
+| `403` | Valid token without the required role or permission for the requested relationship/match action |
 | `404` | Resource or `gameId` not found |
-| `409` | Username or level ID already exists, or the level order is occupied within its game |
+| `409` | Duplicate username, level/order or friendship; incompatible match state or conflicting/stale report |
+| `429` | Authentication admission quota or in-flight limit reached |
 
 ## Endpoints
 
@@ -62,6 +63,17 @@ Validation errors (`400`) add `details`, one entry per invalid field:
 | `POST` | `/levels` | 🔑 | Create a level |
 | `PUT` | `/levels/{id}` | 🔑 | Replace a level |
 | `DELETE` | `/levels/{id}` | 🔑 | Delete a level |
+| `GET` | `/friends` | 🔒 | Accepted friends and pending invitations |
+| `POST` | `/friends/invitations` | 🔒 | Invite a player by username |
+| `POST` | `/friends/invitations/{friendshipId}/accept` | 🔒 | Accept an incoming invitation |
+| `POST` | `/friends/invitations/{friendshipId}/decline` | 🔒 | Decline an incoming relationship |
+| `DELETE` | `/friends/{friendshipId}` | 🔒 | Remove a relationship involving the caller |
+| `POST` | `/matches` | 🔒 | Create or replay an online challenge invitation |
+| `GET` | `/matches` | 🔒 | List the caller's open matches |
+| `GET` | `/matches/{id}` | 🔒 | Read one participant's match |
+| `PUT` | `/matches/{id}/ready` | 🔒 | Mark the caller ready |
+| `PUT` | `/matches/{id}/score` | 🔒 | Report the caller's sequenced score and optional board |
+| `PUT` | `/matches/{id}/abandon` | 🔒 | Abandon the caller's match |
 
 ### Auth
 
@@ -188,9 +200,10 @@ do not change when the best score was achieved. For example, submitting 80 with 
 `score: 120` and `personalBest: false`. Errors: `400` (invalid fields or level membership), `401`, `404` (unknown
 game), `413` (oversized body) and `500` (unexpected error or unconfirmed save).
 
-#### `GET /leaderboard/{gameId}?levelId=&limit=` 🔒
+#### `GET /leaderboard/{gameId}?audience=&levelId=&limit=` 🔒
 
 - `levelId`: required for level variants (leaderboard per level), absent otherwise.
+- `audience`: `global` (default) or `friends`. Friends scope includes the requester and accepted friends only; pending invitations are excluded. Filtering happens before ranking and limiting. The response shape below is unchanged and does not include `audience`.
 - `limit`: one decimal integer from 1–100, default 10 only when omitted; leading zeroes are allowed.
 - Both ranking types require a bearer session. Unknown query fields, repeated scalars and blank values return 400.
 - Higher scores come first, then earlier achievement times. Exact score/time ties share competition ranks (1, 1, 3).
@@ -214,6 +227,32 @@ Errors: `400` (invalid query, malformed game ID or missing/foreign level), `401`
 The separate non-unique read index is `{ gameId: 1, levelId: 1, score: -1, achievedAt: 1, userId: 1 }`
 with simple collation (`leaderboard_order`). Provision it outside request handling; automatic index creation is disabled.
 Retain the existing personal-best uniqueness index. Internal user IDs stabilize a limited prefix but never break a rank tie.
+
+### Friends and invitations 🔒
+
+All friendship operations derive the actor from the bearer session; no administrator role is required.
+
+- `GET /friends` returns `200 { friends, incomingRequests, outgoingRequests }`.
+- `POST /friends/invitations` accepts only `{ "username": "other_player" }` and returns `201` with a relationship summary.
+- Each summary contains `friendshipId`, the other player's `username`, `status`, `createdAt` and `acceptedAt` (ISO dates; `acceptedAt` is `null` while pending).
+- Accept returns `200 { friendshipId, status, acceptedAt }`; only the invitation recipient may accept.
+- Decline is restricted to the recipient and removes the relationship; removal by ID permits either participant. Both return `204` without a body.
+- Errors include `400` invalid input/self-invitation, `401` no valid session, `403` forbidden actor, `404` missing user/relationship and `409` duplicate relationship or repeated acceptance.
+
+### Online matches 🔒
+
+These routes implement the online Sort extension, not an additional course requirement. The [online-match proposal](online-matches.md) records its game rules; its formal status remains unchanged. The current request/response details below follow the implemented mappers, including board snapshots.
+
+- Creation accepts only `{ matchId, friendshipId, levelId }`. The caller must belong to an accepted friendship and select an existing eligible Sort level. The match captures the level definition and one shared seed; later edits to the public level do not replace that challenge.
+- Creation returns `201`; an identical invitation replay returns the existing match. Listing returns `200 { matches: [...] }`; a single read/action returns `200` with the match view. Only participants may access a match.
+- Ready and abandon accept no body or `{}`. Both players must be ready before the common countdown/start/deadline is scheduled. Playing lasts up to 180 seconds; pausing does not stop server time.
+- Score reports accept `{ sequence, score, finished, board? }`: `sequence` is an exact safe integer at least 1, `score` an exact nonnegative safe integer and `finished` a boolean. Reports replace the player's current total; they do not add to it. A lower total after undo is allowed.
+- Optional `board` is `null` or `{ cells: [{ key, tokens }] }`; omission means no snapshot. Maximum 64 cells, unique nonempty keys up to 16 characters, and up to 32 nonempty tokens per cell, each at most 24 characters. Unknown fields are rejected.
+- A repeated sequence is idempotent only for the same score, finished flag and board data. Conflicting or older reports cannot overwrite newer state.
+- `finished: true` reports no moves left: the opponent wins immediately, even with a lower score. Abandonment also loses; if both players reach the deadline, accepted scores decide the winner or draw.
+- Reports do not write personal progress, personal bests or global/friends leaderboard entries. The server adjudicates submitted totals and time; it does not simulate moves or certify fair play.
+- A match view contains `id`, `revision`, `serverNow`, captured `level`, `seed`, `startsAt`, `deadlineAt`, `status`, `players` and `winnerId`. Status is `waiting`, `countdown`, `playing` or `finished`; times and winner may be `null`. Each player exposes `userId`, `ready`, `sequence`, `score`, `finished`, `abandoned` and `board` (snapshot or `null`).
+- Reads may settle a match whose deadline has expired. Updates use revision checks with bounded retries; reads are not a promise of zero writes. Errors include `400` invalid payload, `401` session failure, `403` forbidden friendship action, `404` unavailable level/match or hidden non-participant match, and `409` incompatible state/report.
 
 ### Levels
 

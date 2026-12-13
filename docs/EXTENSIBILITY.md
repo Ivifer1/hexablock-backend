@@ -11,7 +11,7 @@ The mobile engine, per-variant Abstract Factories and level Builder belong to th
 4. For a level-based variant, add its typed section, validator and boundary mappings as described below.
 5. Prove domain/application behavior through clean stories and their Test APIs. Existing routes should not need variant-specific branches; selected HTTP adapters are exercised by the separate integration runner.
 
-Current examples are configuration, not a fixed list in the workflow: Lines/Merge use global-score progress and game-wide ranking; Fit/Sort use per-level progress and ranking, with different maximum-star configuration.
+Current examples are configuration, not a fixed list in the workflow: Lines/Merge/Relic use global-score progress and game-wide ranking; Fit/Sort use per-level progress and ranking, with different maximum-star configuration.
 Concrete configuration changes at the composition boundary are expected; modifying common use cases to switch on a new variant is not the extension strategy.
 The existing progress models operate on the current progress input shape. A new payload shape or merge semantics needs contract/domain review rather than registration alone.
 
@@ -54,6 +54,12 @@ For a new variant using an existing scope, reuse those workflows. Preserve the f
 
 A new ranking mode, score representation or tie rule is a contract/design change, not just another registration. It requires explicit agreement and new verification before modifying the shared workflow.
 
+## Online eligibility is a separate capability
+
+Registering progress/ranking behavior does not automatically enable online matches. [`MatchesModule`](../src/infrastructure/matches/matches.module.ts) currently allows only `hexa-sort` and captures an existing level plus a shared seed.
+
+Supporting another online game requires agreed challenge/rule compatibility, eligibility wiring and dedicated business/boundary tests. Do not add variant switches to generic match access or assume the progress model defines online rules. Friends ranking, by contrast, reuses registered ranking scopes through audience policies.
+
 ## Replace an external implementation
 
 Implement the relevant application port and change its binding in infrastructure. Keep HTTP, Mongo, JWT and hashing details out of domain/application.
@@ -68,7 +74,7 @@ Changing storage formats or indexes requires an explicit operational plan. Regis
 - Update contract documentation and examples alongside the behavior. Do not mark a proposal approved or a feature deployed merely because tests pass.
 - Run `npm test`, `npm run test:architecture`, `npm run test:integration`, both dedicated seed suites, `npm run typecheck`, `npm run lint` and `npm run build` for implementation changes. Read back and structurally validate passive documentation changes.
 
-Unit doubles do not verify MongoDB indexes/concurrency, HTTP, authentication or runtime wiring; these remain outside the selected evaluation scope.
+Unit doubles do not verify MongoDB indexes/concurrency, HTTP, authentication or runtime wiring. Separate integration, E2E and seed suites check selected boundaries; their presence does not imply exhaustive coverage or deployment verification.
 
 See the [layer README files](../README.md#architecture), [API contract](specs/api-contract.md) and [verification dashboard](specs/dashboard.md).
-Project-level AOP is planned in the client; no additional backend aspects are implied by these extension points.
+Project-level AOP belongs to the client; no additional backend aspects are implied by these extension points.

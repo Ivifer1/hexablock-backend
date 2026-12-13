@@ -6,7 +6,7 @@ import {
   MatchId,
   MatchSeed,
 } from '../../../src/domain/matches/match-values.js';
-import { LevelOperationsMother } from '../level-operations/level-operations.mother.js';
+import { LevelOperationsMother } from '../levels/level-operations.mother.js';
 
 export class MatchMother {
   static instant(milliseconds = 0) {

@@ -21,20 +21,38 @@ function object(
   };
 }
 
+const boardCell = object({
+  key: { type: 'string', minLength: 1, maxLength: 16 },
+  tokens: {
+    type: 'array',
+    maxItems: 32,
+    items: { type: 'string', minLength: 1, maxLength: 24 },
+  },
+});
+const boardSnapshot = object({
+  cells: { type: 'array', maxItems: 64, items: boardCell },
+});
+
 export const matchInvitation = object({
   matchId: uuid,
   friendshipId: identifier,
   levelId: { ...identifier, pattern: '^[a-z0-9-]+$' },
 });
-export const matchReport = object({
-  sequence: { ...counter, minimum: 1 },
-  score: counter,
-  finished: {
-    ...flag,
-    description:
-      'True when no moves remain. Saves this score and immediately awards the match to the opponent.',
+export const matchReport: SchemaObject = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['sequence', 'score', 'finished'],
+  properties: {
+    sequence: { ...counter, minimum: 1 },
+    score: counter,
+    finished: {
+      ...flag,
+      description:
+        'True when no moves remain. Saves this score and immediately awards the match to the opponent.',
+    },
+    board: { ...boardSnapshot, nullable: true },
   },
-});
+};
 const player = object({
   userId: identifier,
   ready: flag,
@@ -42,6 +60,7 @@ const player = object({
   sequence: counter,
   finished: flag,
   abandoned: flag,
+  board: { ...boardSnapshot, nullable: true },
 });
 export const matchSchema = object({
   id: uuid,

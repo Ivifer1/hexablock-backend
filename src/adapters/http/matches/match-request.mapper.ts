@@ -1,11 +1,13 @@
 import { FriendshipId } from '../../../domain/friendship/friendship-id.js';
 import { LevelId } from '../../../domain/level/level-id.js';
 import {
+  BoardSnapshot,
   MatchId,
   ScoreSequence,
 } from '../../../domain/matches/match-values.js';
 import { Score } from '../../../domain/score/score.js';
 import { DomainError } from '../../../domain/shared/domain-error.js';
+import { Optional } from '../../../domain/shared/optional.js';
 import { UserId } from '../../../domain/user/user-id.js';
 import { wasRoundedJsonNumber } from '../json-numbers.js';
 import { RequestValidationError } from '../request-validation.error.js';
@@ -64,13 +66,36 @@ export function invitation(actor: string, body: unknown) {
   };
 }
 
+function parseBoardSnapshot(raw: unknown): Optional<BoardSnapshot> {
+  if (raw === undefined || raw === null) return Optional.empty();
+  const data = fields(raw, ['cells']);
+  if (!Array.isArray(data.cells)) invalid('board');
+  const cells = data.cells.map((entry) => {
+    const cell = fields(entry, ['key', 'tokens']);
+    if (typeof cell.key !== 'string' || !Array.isArray(cell.tokens)) {
+      invalid('board');
+    }
+    if (!cell.tokens.every((token) => typeof token === 'string')) {
+      invalid('board');
+    }
+    return { key: cell.key, tokens: cell.tokens };
+  });
+  try {
+    return Optional.of(BoardSnapshot.of(cells));
+  } catch (error) {
+    if (error instanceof DomainError) invalid('board');
+    throw error;
+  }
+}
+
 export function report(body: unknown) {
-  const data = fields(body, ['sequence', 'score', 'finished']);
+  const data = fields(body, ['sequence', 'score', 'finished', 'board']);
   if (typeof data.finished !== 'boolean') invalid('finished');
   return {
     sequence: ScoreSequence.of(integer(data, 'sequence', 1)),
     score: Score.of(integer(data, 'score', 0)),
     finished: data.finished,
+    board: parseBoardSnapshot(data.board),
   };
 }
 

@@ -105,3 +105,71 @@ export class MatchWindow {
     return now.getTime() >= this.deadlineMilliseconds();
   }
 }
+
+export interface BoardSnapshotCell {
+  readonly key: string;
+  readonly tokens: readonly string[];
+}
+
+const MAX_BOARD_SNAPSHOT_CELLS = 64;
+const MAX_BOARD_SNAPSHOT_TOKENS_PER_CELL = 32;
+const MAX_BOARD_KEY_LENGTH = 16;
+const MAX_BOARD_TOKEN_LENGTH = 24;
+
+export class BoardSnapshot {
+  private constructor(private readonly cells: readonly BoardSnapshotCell[]) {}
+
+  static of(cells: readonly BoardSnapshotCell[]): BoardSnapshot {
+    if (cells.length > MAX_BOARD_SNAPSHOT_CELLS) {
+      throw new DomainError(ErrorCode.InvalidMatch);
+    }
+    const seen = new Set<string>();
+    const normalized: BoardSnapshotCell[] = [];
+    for (const cell of cells) {
+      if (
+        typeof cell.key !== 'string' ||
+        cell.key.length === 0 ||
+        cell.key.length > MAX_BOARD_KEY_LENGTH ||
+        seen.has(cell.key) ||
+        cell.tokens.length > MAX_BOARD_SNAPSHOT_TOKENS_PER_CELL
+      ) {
+        throw new DomainError(ErrorCode.InvalidMatch);
+      }
+      for (const token of cell.tokens) {
+        if (
+          typeof token !== 'string' ||
+          token.length === 0 ||
+          token.length > MAX_BOARD_TOKEN_LENGTH
+        ) {
+          throw new DomainError(ErrorCode.InvalidMatch);
+        }
+      }
+      seen.add(cell.key);
+      normalized.push(
+        Object.freeze({
+          key: cell.key,
+          tokens: Object.freeze([...cell.tokens]),
+        }),
+      );
+    }
+    normalized.sort((a, b) => a.key.localeCompare(b.key));
+    return new BoardSnapshot(Object.freeze(normalized));
+  }
+
+  toCells(): readonly BoardSnapshotCell[] {
+    return this.cells;
+  }
+
+  equals(other: BoardSnapshot): boolean {
+    if (this.cells.length !== other.cells.length) return false;
+    for (let i = 0; i < this.cells.length; i += 1) {
+      const a = this.cells[i];
+      const b = other.cells[i];
+      if (a.key !== b.key || a.tokens.length !== b.tokens.length) return false;
+      for (let j = 0; j < a.tokens.length; j += 1) {
+        if (a.tokens[j] !== b.tokens[j]) return false;
+      }
+    }
+    return true;
+  }
+}

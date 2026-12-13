@@ -18,6 +18,17 @@ The client repo has its own catalog; cross-repo references use `client:FR-###`.
 | FR-009 | Level definitions can be created and updated so new levels ship without an app update. | 5.2 |
 | FR-010 | The level format is generic: one schema with a common part and a `gameId`-specific section. | 5.2 |
 
+## Team extensions (outside the course brief)
+
+These entries name implemented team features, not additional requirements from the brief. Their descriptions follow the current backend behavior; the catalogue retains its formal Draft status.
+
+| ID | Implemented behavior | Reference |
+| --- | --- | --- |
+| FR-011 | Signed-in players can invite, list, accept, decline and remove relationships according to participant permissions. | [Friendships](friendships.md) |
+| FR-012 | Signed-in players can filter a registered game/level leaderboard to themselves and accepted friends. | [Friends leaderboard](friends-leaderboard.md) |
+
+Online Sort matches are a separate [implemented extension](online-matches.md), not a new course requirement.
+
 ## Non-functional requirements
 | ID | Requirement | Brief § |
 | --- | --- | --- |
@@ -26,12 +37,13 @@ The client repo has its own catalog; cross-repo references use `client:FR-###`.
 | NFR-003 | Security follows OWASP basics: hashed passwords, validated JWT, no secrets in code, no leaked internals. | 10 |
 | NFR-004 | Unit, integration (in-memory database) and e2e tests run in CI on every pull request. | 3.6 |
 
-### Current testing scope (2026-11-30)
+### Current testing scope
 
-Following the maintainer-reported classroom instruction, retained tests cover domain/business and application rules through Object Mother -> Test API -> clean stories.
-Technical, authentication, HTTP, integration and E2E tests were explicitly removed. CI retains lint, typecheck, the selected unit suite and build.
-NFR-004 above preserves the original extracted brief requirement; this narrower suite does not claim its original integration/E2E coverage.
-This scope note does not approve specifications or rewrite historical verification evidence.
+Business unit tests remain the primary catalogue: Object Mother -> Test API -> clean Given/When/Then stories for domain rules and application behavior. Technical contracts are retained separately and are also selected by `npm test`.
+
+CI runs lint, typecheck, the default unit/technical suite, Fit and Sort seed suites, architecture checks, disposable-MongoDB/HTTP integration (including the retained authentication/friends E2E files) and build. See the [test catalogue](../../test/README.md) and [CI workflow](../../.github/workflows/ci.yml).
+
+The selected suites do not certify exhaustive API behavior, actual-device behavior or deployment. This inventory does not grant specification approval or replace historical verification records.
 
 ## Constraints
 | ID | Constraint | Brief § |
@@ -40,7 +52,7 @@ This scope note does not approve specifications or rewrite historical verificati
 | C-002 | Use cases are generic over `gameId`; no duplicated use case per variant. | 3.4 |
 | C-003 | SOLID applied and documented with one real example per principle. | 3.2 |
 | C-004 | GoF patterns justified and documented. | 3.3 |
-| C-005 | At least one AOP aspect at project level without libraries (decorators/proxies over use cases); the planned implementation is in the client, not additional backend aspects. | 3.5 |
+| C-005 | At least one AOP aspect at project level without libraries (decorators/proxies over use cases); its implementation belongs to the client, not additional backend aspects. | 3.5 |
 | C-006 | Technology: NestJS + TypeScript. | header |
 | C-007 | GitHub with protected branches, PRs, Conventional Commits in English. | 2, 6.2 |
 | C-008 | README in English with the required sections; `AI_USAGE.md` at the root. | 6, 7 |
@@ -63,5 +75,5 @@ These facts reconcile previously open questions; they do not change the catalog'
 
 - The catalog as a whole and UC-001–UC-003 retain their recorded formal approval states; implementation is not approval.
 - ADR-0001 still says `Proposed`; the team must reconcile that formal status with the implemented persistence choice.
-- The team has not selected a license. The shared README note records that decision as pending.
+- The repository is licensed under [MIT](../../LICENSE); licensing is no longer an open item in this catalogue.
 - Client AOP completion and final repository diagram exports are not established by this backend documentation update.
