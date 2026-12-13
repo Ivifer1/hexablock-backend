@@ -258,14 +258,42 @@ branch and its worktree remain unchanged.
 - **What AI produced:** Added generic, bounded, immutable `BoardSnapshot` value object in `src/domain/matches/match-values.ts`; integrated `Optional<BoardSnapshot>` into `ScoreReport`, `MatchPlayer`, and idempotent retry checks in `src/domain/matches/match.ts`; updated HTTP request/response mappers, OpenAPI schemas, and Mongoose schema/mapper; added 4 domain tests in `test/domain/matches/match.spec.ts`.
 - **Verification:** `npm run typecheck` (0 errors), `npm run lint` (0 warnings, 0 errors), `npm test` (195/195), `npm run test:architecture` (21/21), and `test/integration/matches/matches.spec.ts` (14/14).
 
+## Backend documentation closeout (2026-12-12)
+
+- **Tools:** Codex for documentation editing and repository checks; GPT-6.1 Sol for read-only documentation audits. No model is inferred for the primary Codex session.
+- **Human direction and review:** Ivifer1 reviewed the README presentation, prioritized detailed business unit cases over concise technical indexes, requested descriptive friendship-guide names and documentation matching actual behavior, approved the backend-only editable diagram copy and its size exception, and explicitly authorized publication and merge.
+- **Assistance delivered:** Updated the root README with supplied diagram images, links and descriptions; included a backend-only editable source; reorganized the test catalogue and added the missing progress-view contract link; completed folder guides; reconciled layer guides, requirements, glossary, extensibility, the central API contract and online documentation. Friendship guides now use descriptive filenames. Production code, executable tests, dependencies and formal Draft/Proposed statuses were unchanged.
+- **Review corrections:** The initial test index omitted one technical suite. The editable diagram source was missing from the repository despite external links. Several descriptions predated friendships, online matches and restored integration suites. Source inspection also showed that decline checks the addressee without a pending-only restriction and ranking responses omit `audience`; the guides were corrected without altering implementation.
+- **Delivery and evidence:** [PR #128](https://github.com/Ivifer1/hexablock-backend/pull/128), [PR #129](https://github.com/Ivifer1/hexablock-backend/pull/129) and [PR #130](https://github.com/Ivifer1/hexablock-backend/pull/130) were merged with merge commits. All 38 test files are indexed, the 59 numbered business-case rows were preserved, and documentation links plus editable-diagram page/cell references were checked. The final [main CI run 49063089848](https://github.com/Ivifer1/hexablock-backend/actions/runs/49063089848) succeeded at `6060a42`, including lint, types, tests, seeds, architecture, integration and build. This is recorded evidence for that commit, not a live test counter.
+- **Final viewer correction:** The legacy HTML viewer referenced a nonexistent SVG. Its image path and fallback now point to the published class-diagram PNG; a focused local asset-resolution check reproduced the missing target before the fix and passed afterward. Zoom/pan JavaScript is unchanged.
+- **Limits and evaluation:** Documentation audits and port doubles do not prove deployment, production database readiness, complete API coverage or device behavior. Historical records were retained rather than rewritten. Human review was essential to catch missing deliverables and overly broad documentation claims; generated text was checked against source rather than treated as authority.
+
 ## Critical Evaluation
 
-- **Approximate AI-assisted code:** We estimate that roughly **75%–85%** of the boilerplate, implementation drafts, OpenAPI metadata, and test scaffolding was produced with AI assistance, while **100%** of architectural boundaries, domain contracts, variant capabilities, acceptance criteria, and PR merge approvals were owned and enforced by the human team.
-- **Errors and suboptimal outputs caught & fixed:** Concrete issues caught during human review, live phone integration, and automated checks included:
+### Declared percentages
+
+- **Backend code and tests written by AI: 100%.**
+- **Tests reviewed as a team: nearly 100%.**
+- These percentages describe different activities and are **not added together**. The review figure is a declared estimate, not an automated measurement.
+
+### Errors and suboptimal outputs caught and corrected
+
+Concrete issues caught during human review, live phone integration and automated checks included:
   - Sparse or unsafe integer coordinates in level definitions (fixed with dense defensive copies and `Number.isSafeInteger` checks).
   - JSON numeric precision/rounding issues in progress sync (fixed via custom JSON reviver `recordExactJsonNumber`).
   - A MongoDB index that could appear listed before accepting a query hint (fixed with explicit named-index readiness checks).
   - Missing `progress` and `personal_bests` collections/indexes on fresh databases (caught during live phone integration).
   - Duplicate `app.enableCors(...)` calls with mismatched `credentials`/`exposedHeaders` options in `configure-app.ts` and an orphaned `test/friends.e2e-spec.ts` suite excluded from Vitest integration config (both fixed during final pre-submission audit).
   - Independent runtime setup was unavailable for the #56 HTTP verifier; local project checks passed and native review was approved. Remaining documented coverage limits include unhinted leaderboard query-plan selection and a mixed valid/invalid HTTP failure fixture.
-- **Team reflection on productivity and code quality:** AI tools significantly accelerated repetitive NestJS wiring, MongoDB mappers, OpenAPI annotations, and test case authoring, allowing the team to deliver beyond the baseline specification (including friends leaderboards and timed online Sort matches) while maintaining strict Clean Architecture boundaries (`0` oxlint errors, automated layer-boundary tests). However, AI proved unreliable as an unverified authority: whenever we skipped human spec approval or live integration testing, subtle persistence and HTTP edge cases slipped through. Combining AI drafting with mandatory human design approval, automated architecture/lint gates, and real-database integration tests produced substantially higher quality and velocity than either approach alone.
+
+### Team experience with AI
+
+During backend development, we used AI tools to write 100% of the code, including the tests. Our role as a team was not to write that code manually, but to guide the work, provide requirements and constraints, review proposals and results, and request corrections when the generated output did not match what was expected. We understood that generating code and accepting it are different activities: generation was automated, but its results required review.
+
+We used AI assistance from the earliest stages: the project structure, the separation of the four layers, ports and adapters, the MongoDB connection, and registration, login and authentication. We later used it to develop level validation, player progress, personal bests, leaderboards and online features. It also helped us prepare documentation, explain decisions and organize changes into commits and pull requests. Its main contribution was to speed up the preparation of proposals and code and make it easier to compare alternatives through concrete examples.
+
+However, we encountered limitations that made review necessary. We had to correct coordinate and numeric validation, investigate issues involving MongoDB collections and indexes, and update documentation that no longer represented the code. These situations showed us that an implementation can appear correct and still fail under particular conditions. We also learned that a passing test does not, by itself, demonstrate that a feature has been fully verified: we need to understand what it checks and what remains outside its scope.
+
+As a team, we reviewed nearly all the tests and progressively defined and corrected the instructions the AI should follow when writing them. We established criteria for expressing understandable business rules, preparing data through Object Mothers, separating the Testing API from the clean test, and organizing stories with Given/When/Then. We insisted that names and expected results explain behavior and that technical checks be distinguished from business unit tests. The AI wrote the tests, but their final organization and wording resulted from our successive instructions, observations and reviews.
+
+This experience helped us recognize that using AI does not remove the need to understand the system. To review a test, we need to understand the rule it represents; to accept a proposal, we need to recognize its consequences. AI was useful as a generation and explanation tool, but it needed context, limits and corrections. Our main lesson was to move from asking for something to be implemented to requiring that it could be explained, checked and defended.
