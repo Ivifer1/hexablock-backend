@@ -27,18 +27,21 @@ export function scoreRecordView(record: PersonalBest): ScoreRecordView {
 
 // Exercises the public model only; real endpoint retention is tested separately.
 export class PersonalBestTestAPI {
-  private original = ScoreMother.gameRecord();
+  private original: PersonalBest | undefined;
   private retained: PersonalBest | undefined;
   private failure: DomainError | undefined;
   private achievement: AchievedAt | undefined;
   private inputDate: Date | undefined;
+  private candidateScore: number | undefined;
 
   private newResultScenario: { score: number; time: string } | undefined;
-  private hasPersonalBest = true;
+  private hasPersonalBest = false;
   private personalBestScenario: { score: number; time: string } | undefined;
 
   givenNoPersonalBest(): this {
     this.hasPersonalBest = false;
+    this.personalBestScenario = undefined;
+    this.original = undefined;
     return this;
   }
 
@@ -53,17 +56,29 @@ export class PersonalBestTestAPI {
     return this;
   }
 
+  givenAchievementDate(): this {
+    this.inputDate = new Date(ScoreMother.firstTime());
+    this.achievement = AchievedAt.of(this.inputDate);
+    return this;
+  }
+
+  givenCandidateScore(value: number): this {
+    this.candidateScore = value;
+    return this;
+  }
+
   whenResultIsRecorded(): this {
     if (!this.newResultScenario) throw new Error('New result not prepared');
     const { score, time } = this.newResultScenario;
     if (this.hasPersonalBest) {
-      if (this.personalBestScenario) {
-        this.original = ScoreMother.record(
-          ScoreMother.levelAttempt(),
-          this.personalBestScenario.score,
-          this.personalBestScenario.time,
-        );
+      if (!this.personalBestScenario) {
+        throw new Error('Existing personal best not prepared');
       }
+      this.original = ScoreMother.record(
+        ScoreMother.levelAttempt(),
+        this.personalBestScenario.score,
+        this.personalBestScenario.time,
+      );
       const result = ScoreMother.achievedResult(score, time);
       this.retained = this.original.consider(result.score, result.achievedAt);
     } else {
@@ -76,45 +91,6 @@ export class PersonalBestTestAPI {
     return this;
   }
 
-  thenPersonalBestShouldBe(score: number, achievedAt: string): this {
-    const retained = this.retainedRecord();
-    expect(retained.score).toBe(score);
-    expect(retained.achievedAt).toBe(achievedAt);
-    const original = this.originalRecord();
-    expect(retained.playerId).toBe(original.playerId);
-    expect(retained.gameId).toBe(original.gameId);
-    expect(retained.levelId).toBe(original.levelId);
-    if (this.personalBestScenario) {
-      expect(original.score).toBe(this.personalBestScenario.score);
-      expect(original.achievedAt).toBe(this.personalBestScenario.time);
-    }
-    return this;
-  }
-
-  givenLevelRecord(): this {
-    this.original = ScoreMother.levelRecord();
-    return this;
-  }
-
-  givenAchievementDate(): this {
-    this.inputDate = new Date(ScoreMother.firstTime());
-    this.achievement = AchievedAt.of(this.inputDate);
-    return this;
-  }
-
-  whenFirstZeroScoreIsRecorded(): this {
-    this.retained = ScoreMother.gameRecord(0);
-    return this;
-  }
-
-  whenAttemptIsConsidered(score: number): this {
-    this.retained = this.original.consider(
-      Score.of(score),
-      AchievedAt.of(new Date(ScoreMother.laterTime())),
-    );
-    return this;
-  }
-
   whenExternalDatesAreChanged(): this {
     if (!this.inputDate || !this.achievement)
       throw new Error('Achievement date not prepared');
@@ -123,9 +99,12 @@ export class PersonalBestTestAPI {
     return this;
   }
 
-  whenScoreIsCreated(value: number): this {
+  whenScoreIsCreated(): this {
+    if (this.candidateScore === undefined) {
+      throw new Error('Candidate score not prepared');
+    }
     try {
-      Score.of(value);
+      Score.of(this.candidateScore);
     } catch (error) {
       if (!(error instanceof DomainError)) throw error;
       this.failure = error;
@@ -133,13 +112,23 @@ export class PersonalBestTestAPI {
     return this;
   }
 
-  retainedRecord(): ScoreRecordView {
-    if (!this.retained) throw new Error('No score operation was executed');
-    return scoreRecordView(this.retained);
-  }
-
-  originalRecord(): ScoreRecordView {
-    return scoreRecordView(this.original);
+  thenPersonalBestShouldBe(score: number, achievedAt: string): this {
+    const retained = this.retainedRecord();
+    expect(retained.score).toBe(score);
+    expect(retained.achievedAt).toBe(achievedAt);
+    if (this.hasPersonalBest && this.original && this.personalBestScenario) {
+      const original = scoreRecordView(this.original);
+      expect(retained.playerId).toBe(original.playerId);
+      expect(retained.gameId).toBe(original.gameId);
+      expect(retained.levelId).toBe(original.levelId);
+      expect(original.score).toBe(this.personalBestScenario.score);
+      expect(original.achievedAt).toBe(this.personalBestScenario.time);
+    } else {
+      expect(retained.playerId).toBe('player-1');
+      expect(retained.gameId).toBe('score-game');
+      expect(retained.levelId).toBeNull();
+    }
+    return this;
   }
 
   thenAchievementTimeShouldBe(expected: string): this {
@@ -150,6 +139,11 @@ export class PersonalBestTestAPI {
   thenScoreShouldBeRejected(): this {
     expect(this.errorCode()).toBe('INVALID_SCORE');
     return this;
+  }
+
+  retainedRecord(): ScoreRecordView {
+    if (!this.retained) throw new Error('No score operation was executed');
+    return scoreRecordView(this.retained);
   }
 
   achievementTime(): string {

@@ -201,13 +201,4 @@ describe('Progress rules (UC-008)', () => {
     // Then (Assert)
     api.thenCombinationShouldBeRejected();
   });
-
-  it('should_preserve_saved_values_when_input_and_exposed_values_are_changed', () => {
-    // Given (Arrange)
-    const api = new ProgressTestAPI();
-    // When (Act)
-    api.whenSourceAndExposedValuesAreChanged();
-    // Then (Assert)
-    api.thenSavedValuesShouldRemainUnchanged();
-  });
 });

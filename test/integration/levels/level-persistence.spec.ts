@@ -75,4 +75,23 @@ describe('UC-005 levels with MongoDB', () => {
     await api.whenLevelsAreListed('hexa-fit');
     expect(api.listedLevelIds()).toEqual(['fit-original']);
   });
+
+  it('should_reject_replacing_level_and_preserve_original_when_game_id_is_mutated', async () => {
+    // Arrange
+    api.givenFitLevel('fit-immutable', 1, 'Original Fit');
+    await api.whenLevelIsCreated();
+    api.givenSortLevel('fit-immutable', 1, 'Hijacked Sort');
+
+    // Act
+    const attempt = api.whenLevelIsReplaced();
+
+    // Assert
+    await expect(attempt).rejects.toThrow('LEVEL_NOT_FOUND');
+    await api.whenLevelIsRead('fit-immutable');
+    expect(api.levelResult()).toMatchObject({
+      id: 'fit-immutable',
+      gameId: 'hexa-fit',
+      name: { en: 'Original Fit' },
+    });
+  });
 });

@@ -1,4 +1,3 @@
-
 import { GameId } from '../../../src/domain/game/game-id.js';
 import { LevelId } from '../../../src/domain/level/level-id.js';
 import { AchievedAt } from '../../../src/domain/score/achieved-at.js';
@@ -7,8 +6,14 @@ import { RankingScope } from '../../../src/domain/score/ranking-scope.js';
 import { Score } from '../../../src/domain/score/score.js';
 import { Optional } from '../../../src/domain/shared/optional.js';
 import { UserId } from '../../../src/domain/user/user-id.js';
-import type { SubmitScoreInput } from '../../../src/application/use-cases/submit-score.use-case.js';
 import { LevelMother } from '../levels/level.mother.js';
+
+export interface ScoreAttemptFixture {
+  readonly playerId: UserId;
+  readonly gameId: GameId;
+  readonly score: Score;
+  readonly levelId: Optional<LevelId>;
+}
 
 export class ScoreMother {
   static achievedResult(score: number, time: string) {
@@ -26,7 +31,7 @@ export class ScoreMother {
     return '2026-11-25T12:01:00.000Z';
   }
 
-  static gameAttempt(): SubmitScoreInput {
+  static gameAttempt(): ScoreAttemptFixture {
     return {
       playerId: UserId.of('player-1'),
       gameId: GameId.of('score-game'),
@@ -35,7 +40,7 @@ export class ScoreMother {
     };
   }
 
-  static levelAttempt(): SubmitScoreInput {
+  static levelAttempt(): ScoreAttemptFixture {
     return {
       ...ScoreMother.gameAttempt(),
       gameId: GameId.of('level-game'),
@@ -60,7 +65,7 @@ export class ScoreMother {
   }
 
   static record(
-    input: SubmitScoreInput,
+    input: ScoreAttemptFixture,
     score: number,
     time: string,
   ): PersonalBest {
@@ -79,7 +84,7 @@ export class ScoreMother {
     score: number,
     game: string,
     level?: string,
-  ): SubmitScoreInput {
+  ): ScoreAttemptFixture {
     return {
       playerId: UserId.of('player-1'),
       gameId: GameId.of(game),
@@ -90,9 +95,11 @@ export class ScoreMother {
   }
 
   static level(gameId = 'level-game') {
-    const input = LevelMother.singleCellFit();
-    input.id = 'demo-001';
-    input.gameId = gameId;
-    return LevelMother.fitCandidate(input);
+    const base = LevelMother.singleCellFit();
+    return LevelMother.fitCandidate({
+      ...base,
+      id: 'demo-001',
+      gameId,
+    });
   }
 }

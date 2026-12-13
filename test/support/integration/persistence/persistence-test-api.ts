@@ -29,6 +29,7 @@ import {
 } from '../../../../src/application/progress/progress-model.js';
 import type { ProgressInput } from '../../../../src/application/ports/progress-repository.js';
 import { CreateLevelUseCase } from '../../../../src/application/use-cases/create-level.use-case.js';
+import { ReplaceLevelUseCase } from '../../../../src/application/use-cases/replace-level.use-case.js';
 import { GetGameProgressUseCase } from '../../../../src/application/use-cases/get-game-progress.use-case.js';
 import { GetLeaderboardUseCase } from '../../../../src/application/use-cases/get-leaderboard.use-case.js';
 import { GetLevelUseCase } from '../../../../src/application/use-cases/get-level.use-case.js';
@@ -312,11 +313,24 @@ export class PersistenceTestAPI {
     this.pendingLevel = IntegrationPersistenceMother.fitLevel(id, order, name);
   }
 
+  givenSortLevel(id: string, order: number, name: string): void {
+    this.pendingLevel = IntegrationPersistenceMother.sortLevel(id, order, name);
+  }
+
   private pendingLevel?: Level;
 
   async whenLevelIsCreated(): Promise<void> {
     const readiness = new MongoLevelWriteReadiness(this.levelModel!);
     const result = await new CreateLevelUseCase(
+      this.levels!,
+      readiness,
+    ).execute(this.pendingLevel!);
+    this.levelResultValue = this.levelSnapshot(result);
+  }
+
+  async whenLevelIsReplaced(): Promise<void> {
+    const readiness = new MongoLevelWriteReadiness(this.levelModel!);
+    const result = await new ReplaceLevelUseCase(
       this.levels!,
       readiness,
     ).execute(this.pendingLevel!);
