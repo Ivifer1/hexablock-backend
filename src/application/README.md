@@ -11,7 +11,9 @@ Framework-independent use cases, their input/output models and the ports needed 
 | Levels | `ListLevelsUseCase`, `GetLevelUseCase`, `CreateLevelUseCase`, `ReplaceLevelUseCase`, `DeleteLevelUseCase` | Coordinate validation, repository access and write-readiness checks |
 | Progress | `ListPlayerProgressUseCase`, `GetGameProgressUseCase`, `SyncPlayerProgressUseCase` | Read or combine progress using registered models and validate supplied level membership |
 | Personal bests | `SubmitScoreUseCase`, `IPersonalBestRepository` | Resolve ranking scope and submit an attempt to guarded score storage, independently of progress storage |
-| Leaderboard | `QueryLeaderboardUseCase`, `GetLeaderboardUseCase`, `ILeaderboardQuery` | Validate requested scope and assign competition ranks over ordered, bounded public candidates |
+| Leaderboard | `QueryLeaderboardUseCase`, `GetLeaderboardUseCase`, `ILeaderboardQuery` | Resolve global/friends audience, validate game/level scope and assign competition ranks over ordered, bounded candidates |
+| Friendships | `SendFriendInvitationUseCase`, `RespondFriendInvitationUseCase`, `ListFriendsUseCase`, `RemoveFriendUseCase` | Coordinate relationship reads and invitation/acceptance/removal actions |
+| Online matches | `CreateMatch`, `ReadyMatch`, `ReportMatchScore`, `GetMatch`, `ListMatches`, `AbandonMatch`, `MatchAccess` | Coordinate eligible challenges, participant access, time and revision-checked repository updates |
 
 ## Shared capabilities and ports
 
@@ -19,6 +21,8 @@ Framework-independent use cases, their input/output models and the ports needed 
 - `IProgressModel` strategies represent global-score and per-level progress without duplicating the common synchronization workflow.
 - Storage, password hashing, token operations and time are reached through ports in `ports/` and implemented outside this layer.
 - `ILeaderboardQuery` is a read port, separate from `IPersonalBestRepository` writes. It returns ordered candidates with public username, score and achievement time; application assigns ranks using score/time ties, not internal user IDs.
+- `IFriendshipRepository` supplies relationship state. Audience policies include only the requester and accepted friends in a friends leaderboard.
+- `IMatchRepository` stores match state through revision-checked replacement; `IMatchSeedSource` supplies a shared challenge seed. `MatchAccess` coordinates bounded retries without exposing MongoDB inward.
 - `IUseCase` is a reusable execution contract. Its existence does not mean custom AOP decorators are implemented or planned for the backend.
 
 ## Dependency and boundary rules
@@ -32,4 +36,4 @@ Framework-independent use cases, their input/output models and the ports needed 
 ## Verification
 
 Use-case unit tests use port fakes in [`test/application`](../../test/application).
-Retained unit stories cover level, progress, score-scope and ranking decisions. Separate integration stories exercise selected real persistence and configured HTTP boundaries, including registration/JWT-backed flows and selected authorization failures. They do not restore exhaustive authentication or adapter coverage; see the [root README](../../README.md#tests).
+Retained unit stories cover level, progress, score-scope, ranking, friendship admission and online-match decisions, including competing reports. Separate integration stories exercise selected real persistence and configured HTTP boundaries, including registration/JWT-backed flows and selected authorization failures. They do not restore exhaustive authentication or adapter coverage; see the [root README](../../README.md#tests).

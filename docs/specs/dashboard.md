@@ -2,7 +2,7 @@
 
 Progress is measured by behaviour that is specified, implemented and verified, not by closed tickets.
 
-Current coverage reflects classroom business tests plus selected MongoDB/HTTP integration and retained authentication-admission regressions reconciled on 2026-12-09.
+Coverage inventory reviewed against the current source and test files on 2026-12-12. It includes classroom business cases, friendships, online matches, selected MongoDB/HTTP integration and retained authentication-admission regressions. This is a documentation reconciliation, not a new test run.
 UC statuses retain historical specification/delivery records, not renewed approval.
 A unit mark covers only the rule in its note, not the complete endpoint or persistence behavior.
 
@@ -14,13 +14,24 @@ A unit mark covers only the rule in its note, not the complete endpoint or persi
 | UC-004 Read public level definitions | FR-008, FR-010 | Verified | ✓ | ✓ | selected | Use-case decisions, selected public HTTP reads and Mongo level round-trip |
 | UC-005 Manage level definitions | FR-009, FR-010 | Verified | ✓ | ✓ | selected | Write decisions, duplicate-index protection and selected HTTP authorization failures |
 | UC-006 Bootstrap the first administrator | FR-001, FR-009, NFR-002, NFR-003 | Verified | ✓ | — | — | Historical verification only; no command/database tests retained |
-| UC-007 Read API documentation | NFR-001, NFR-002 | Verified | ✓ | — | — | No Swagger/HTTP tests retained |
+| UC-007 Read API documentation | NFR-001, NFR-002 | Verified | ✓ | — | selected | Online integration inspects the generated match OpenAPI paths; not exhaustive API documentation coverage |
 | UC-008 Retain player progress | FR-003, FR-004, NFR-004 | Verified | ✓ | ✓ | selected | Domain merge and selected Mongo retention/separation; not exhaustive CAS/unconfirmed-write failures |
 | UC-009 Read and sync player progress | FR-003, FR-004, NFR-001, NFR-002, NFR-004 | Verified | ✓ | ✓ | selected | Business decisions plus all five variants through HTTP save/read/list and player isolation |
 | UC-010 Submit a score and receive the current personal best | FR-005, NFR-001, NFR-002, NFR-004 | Verified | ✓ | ✓ | selected | Model/scope, real Mongo best retention and HTTP score/ranking flow; not exhaustive concurrency faults |
 | UC-011 Read leaderboard | FR-006, FR-007 | Verified | ✓ | ✓ | selected | Application ranks plus selected real Mongo ordering/filtering and HTTP ranking flow |
+| [Friendships](friendships.md) | FR-011 | Draft | ✓ | selected | selected | Invitation/access decisions and selected authenticated friendship HTTP flows |
+| [Friends leaderboard](friends-leaderboard.md) | FR-006, FR-007, FR-012 | Draft | ✓ | selected | selected | Accepted-friend audience selection, requester inclusion and selected HTTP ranking flows |
+| [Online Sort extension](online-matches.md) | Extension; not a new course FR | PROPOSED | ✓ | selected | selected | Match results/timing, admission, competing reports, snapshots and selected HTTP/Mongo boundaries |
 
 Status flow: Draft → Reviewed → Approved → Implemented → Verified → Deployed.
+
+## Current evidence and documentation status
+
+- Business cases: [test catalogue](../../test/README.md), [friendship use cases](../../test/application/friends.use-cases.spec.ts), [friends audience](../../test/application/friends-leaderboard.use-case.spec.ts), [match domain](../../test/domain/matches/match.spec.ts), [match admission](../../test/application/matches/create-match.spec.ts) and [racing reports](../../test/application/matches/racing-reports.spec.ts).
+- Separate boundary checks: [friends E2E](../../test/friends.e2e-spec.ts), [online HTTP/Mongo/OpenAPI](../../test/integration/matches/matches.spec.ts) and [authentication admission](../../test/auth-limits.e2e-spec.ts). File presence is not a new successful execution or deployment claim.
+- The friendships and friends-leaderboard guides remain `Draft`; the online proposal remains `PROPOSED`. Do not infer approval from implemented code.
+- The [friendships](friendships.md) and [friends leaderboard](friends-leaderboard.md) guides now describe actual behavior: decline checks the addressee without a separate pending-state restriction; either participant may delete a pending/accepted relationship; the ranking response omits `audience`. These are documentation corrections, not production rule changes.
+- The online guide and central [API contract](api-contract.md) both describe optional board snapshots. Formal proposal status and historical verification records are unchanged.
 
 ## Historical verification snapshot (before suite removal)
 

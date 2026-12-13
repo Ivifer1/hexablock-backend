@@ -12,7 +12,7 @@ Date: 2026-12-11
 The [online match proposal](../../specs/online-matches.md) separates the requested
 game rules from the proposed API. No catalog ID has been assigned to this extension.
 It reuses [public levels](../../specs/use-cases/UC-004-read-public-levels.md)
-and [accepted friendships](../../specs/use-cases/UC-012-manage-friend-invitations.md).
+and [accepted friendships](../../specs/friendships.md).
 Neither existing use case defines a multiplayer outcome.
 
 ## Problem
