@@ -12,7 +12,11 @@ Business values, entities and rules, independent of HTTP, NestJS and MongoDB.
 | Topology | `IBoardTopology`, `HexAxialTopology` | Board connectivity and coordinate semantics for level validation |
 | Progress | `Progress`, `LevelProgress` | Retained player progress and its values |
 | Scores | `PersonalBest`, `RankingScope`, `Score`, `AchievedAt` | A retained best per player and game/level; only a higher score replaces its value and achievement time |
+| Friendships | `Friendship`, `FriendshipId`, `FriendshipStatus` | Invitation participants, acceptance and relationship state |
+| Online matches | `Match`, `MatchPlayer`, `BoardSnapshot` | Readiness, common time window, sequenced scores, board snapshots, abandonment and final results |
 | Shared values | `Count`, `Optional`, `DomainError`, `ErrorCode` | Validated counts, explicit absence and business failures |
+
+Online matches retain their own current scores, including lower totals after undo. Running out of moves causes an immediate loss; a deadline result compares accepted scores. Match reports do not update personal progress or personal bests.
 
 The backend validates level definitions; it does not implement the client's game engine or Builder.
 Ranking scope and score values live here, but public leaderboard projections and competition-rank assignment belong to application.
