@@ -40,9 +40,9 @@ Coordinate any future `square` support with the client owner; it is not enabled 
 
 ## Scores and ranking
 
-`IGameRankingCatalog` resolves the same registration used by progress, but exposes only ranking capability.
-`SubmitScoreUseCase` validates the scope and delegates retention to `IPersonalBestRepository`; it does not synchronize progress.
-`QueryLeaderboardUseCase` validates requested scope, `ILeaderboardQuery` supplies the ordered bounded public prefix, and `GetLeaderboardUseCase` assigns competition ranks.
+`IGameRankingCatalog` resolves the same registration used by progress, exposing both `rankingFor(game)` and polymorphic `rankingPolicyFor(game): IRankingScopePolicy` (`GameWideRankingScopePolicy` or `PerLevelRankingScopePolicy`).
+`SubmitScoreUseCase` resolves the scope polymorphically via `IRankingScopePolicy` and delegates retention to `IPersonalBestRepository`; it does not synchronize progress.
+`QueryLeaderboardUseCase` resolves the requested scope through `IRankingScopePolicy`, `ILeaderboardQuery` supplies the ordered bounded public prefix, and `GetLeaderboardUseCase` assigns competition ranks.
 
 For a new variant using an existing scope, reuse those workflows. Preserve the following invariants:
 
@@ -77,4 +77,4 @@ Changing storage formats or indexes requires an explicit operational plan. Regis
 Unit doubles do not verify MongoDB indexes/concurrency, HTTP, authentication or runtime wiring. Separate integration, E2E and seed suites check selected boundaries; their presence does not imply exhaustive coverage or deployment verification.
 
 See the [layer README files](../README.md#architecture), [API contract](specs/api-contract.md) and [verification dashboard](specs/dashboard.md).
-Project-level AOP belongs to the client; no additional backend aspects are implied by these extension points.
+Any backend `IUseCase<TInput, TOutput>` can be wrapped with [`LoggingTimingUseCaseDecorator`](../src/application/decorators/logging-timing-use-case.decorator.ts) at the NestJS module composition boundary for library-free AOP logging and timing without modifying the use case itself.

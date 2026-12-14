@@ -15,9 +15,9 @@ The backend follows Clean Architecture. Dependencies point inward: infrastructur
 | Layer | Responsibility | Examples |
 | --- | --- | --- |
 | Domain | Business rules and state transitions, independent of frameworks. | `User`, `Friendship`, `Level`, `Progress`, `Match` |
-| Application | Coordinate use cases and declare the contracts they require. | `RegisterUseCase`, `SyncPlayerProgressUseCase`, `MatchAccess`, `IMatchRepository` |
-| Adapters | Translate HTTP and persistence data; implement application contracts. | HTTP controllers, Mongo repositories, `JwtTokenIssuer` |
-| Infrastructure | Configure the runtime and inject concrete implementations. | `AppModule`, `MatchesModule`, database connection and HTTP setup |
+| Application | Coordinate use cases (`IUseCase`), policies, AOP decorators, and ports. | `RegisterUseCase`, `SyncPlayerProgressUseCase`, `LoggingTimingUseCaseDecorator`, `IRankingScopePolicy`, `IMatchRepository` |
+| Adapters | Translate HTTP and persistence data; implement application contracts. | HTTP controllers, Mongo repositories, `JwtTokenIssuer`, `StructuredUseCaseLogger` |
+| Infrastructure | Configure the runtime and inject concrete implementations. | `AppModule`, `AuthModule`, `MatchesModule`, database connection and HTTP/OpenAPI setup |
 
 For example, online-match application logic depends on `IMatchRepository`, while the Mongo adapter implements that contract. The composition root wires them together; the domain does not depend on HTTP or MongoDB.
 
@@ -37,25 +37,64 @@ The backend stores and validates game data; the mobile client owns the game engi
 
 | Pattern | Example | Purpose |
 | --- | --- | --- |
-| Strategy | [Level section validators](src/domain/level/level-section-validator.ts) | Apply variant-specific rules through a shared contract. |
-| Adapter | [JWT token issuer](src/adapters/security/jwt-token-issuer.ts) | Keep the NestJS JWT service outside the application layer. |
+| Strategy | [Level section validators](src/domain/level/level-section-validator.ts), [Ranking scope policies](src/application/ranking/ranking-scope-policy.ts) | Apply variant-specific level rules (`ILevelSectionValidator`) and game-wide vs. per-level ranking scopes (`IRankingScopePolicy`) polymorphically without `if/switch` branches. |
+| Decorator | [Logging/timing AOP decorator](src/application/decorators/logging-timing-use-case.decorator.ts) | Wrap any `IUseCase<TInput, TOutput>` with structured start/success/error logging and execution timing without external AOP libraries. |
+| Adapter | [JWT token issuer](src/adapters/security/jwt-token-issuer.ts), [Structured use-case logger](src/adapters/system/structured-use-case-logger.ts) | Keep NestJS JWT and logging details outside the application layer behind `ITokenIssuer`, `ITokenVerifier`, and `IUseCaseLogger`. |
 | Repository | [User repository port](src/application/ports/user-repository.ts) and [Mongo adapter](src/adapters/persistence/mongo/mongo-user.repository.ts) | Separate persistence intent from MongoDB implementation. |
-| Registry | [Game catalog](src/application/game-catalog.ts) | Resolve progress and ranking capabilities by game. |
+| Registry | [Game catalog](src/application/game-catalog.ts) | Resolve progress models and polymorphic `IRankingScopePolicy` strategies by game. |
 
-Strategy delegates section rules through `section.validate(level, topology)` in [LevelValidator](src/domain/level/level-validator.ts). Fit and Sort supply the matching implementation without duplicating common validation.
+Strategy delegates section rules through `section.validate(level, topology)` in [LevelValidator](src/domain/level/level-validator.ts) and resolves ranking scopes polymorphically through `catalog.rankingPolicyFor(gameId).resolve(gameId, levelId, levels)` in [SubmitScoreUseCase](src/application/use-cases/submit-score.use-case.ts) and [QueryLeaderboardUseCase](src/application/use-cases/query-leaderboard.use-case.ts):
 
-The [JWT adapter](src/adapters/security/jwt-token-issuer.ts) implements the application port and delegates token verification to `this.jwt.verifyAsync<Record<string, unknown>>(token, { algorithms: [ALGORITHM] })`.
+```ts
+// GoF Strategy — src/application/ranking/ranking-scope-policy.ts
+export interface IRankingScopePolicy {
+  resolve(
+    gameId: GameId,
+    levelId: Optional<LevelId>,
+    levels: Pick<ILevelRepository, 'findById'>,
+  ): Promise<RankingScope>;
+}
+```
+
+```ts
+// GoF Decorator (Library-Free AOP) — src/application/decorators/logging-timing-use-case.decorator.ts
+export class LoggingTimingUseCaseDecorator<TInput, TOutput>
+  implements IUseCase<TInput, TOutput>
+{
+  async execute(input: TInput): Promise<TOutput> {
+    const startedAtMs = this.clock.now().getTime();
+    this.logger.info('use_case.start', { operation: this.operationName });
+    try {
+      const result = await this.inner.execute(input);
+      this.logger.info('use_case.success', {
+        operation: this.operationName,
+        durationMs: Math.max(0, this.clock.now().getTime() - startedAtMs),
+      });
+      return result;
+    } catch (error) {
+      this.logger.error('use_case.error', {
+        operation: this.operationName,
+        durationMs: Math.max(0, this.clock.now().getTime() - startedAtMs),
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  }
+}
+```
+
+The [JWT adapter](src/adapters/security/jwt-token-issuer.ts) implements both `ITokenIssuer` and `ITokenVerifier` and delegates token verification to `this.jwt.verifyAsync<Record<string, unknown>>(token, { algorithms: [ALGORITHM] })`.
 Repository and Registry describe architectural roles, not additional GoF patterns.
 
 ## SOLID principles
 
 | Principle | Example from the code | Why it applies |
 | --- | --- | --- |
-| Single responsibility | [AuthController](src/adapters/http/auth/auth.controller.ts): `this.registerUser.execute(parseCredentials(body))` | HTTP mapping stays in the controller; registration is coordinated separately. |
-| Open/closed | [LevelValidator](src/domain/level/level-validator.ts): `registerSection(gameId: GameId, validator: ILevelSectionValidator)` | Register section strategies without changing the common validation workflow. |
-| Liskov substitution | [LevelValidator](src/domain/level/level-validator.ts): `section.validate(level, topology)` | Fit and Sort honor the same contract for their respective registered sections. |
-| Interface segregation | [Progress catalog](src/application/game-catalog.ts): `modelFor(game: GameId): IProgressModel` | Progress consumers do not depend on the separate ranking capability. |
-| Dependency inversion | [RegisterUseCase](src/application/use-cases/register.use-case.ts): `private readonly users: IUserRepository` | Application logic depends on a port, not Mongoose. |
+| Single responsibility | [AuthController](src/adapters/http/auth/auth.controller.ts): `this.registerUser.execute(parseCredentials(body))` | HTTP mapping stays in the controller; registration is coordinated separately and logging/timing is isolated in `LoggingTimingUseCaseDecorator`. |
+| Open/closed | [LevelValidator](src/domain/level/level-validator.ts): `registerSection(gameId, validator)` & [GameCatalog](src/application/game-catalog.ts): `rankingPolicyFor(game)` | New level sections and ranking scope policies (`IRankingScopePolicy`) are registered at composition time without modifying validation or ranking workflows. |
+| Liskov substitution | [LevelValidator](src/domain/level/level-validator.ts): `section.validate(level, topology)` & [IRankingScopePolicy](src/application/ranking/ranking-scope-policy.ts): `policy.resolve(...)` | Fit/Sort validators and `GameWideRankingScopePolicy`/`PerLevelRankingScopePolicy` substitute interchangeably under their shared contracts. |
+| Interface segregation | [GameCatalog](src/application/game-catalog.ts) (`IGameProgressCatalog` vs. `IGameRankingCatalog`) & [token-issuer.ts](src/application/ports/token-issuer.ts) (`ITokenIssuer` vs. `ITokenVerifier`) | Consumers depend only on the capability they need—for instance, `JwtAuthGuard` depends exclusively on `ITokenVerifier`, never on token issuance. |
+| Dependency inversion | [RegisterUseCase](src/application/use-cases/register.use-case.ts): `private readonly users: IUserRepository` & [JwtAuthGuard](src/adapters/http/auth/jwt-auth.guard.ts): `ITokenVerifier` | Application logic and guards depend on application-owned ports, not Mongoose or NestJS `JwtService`. |
 
 ## Class diagram
 
@@ -67,7 +106,10 @@ Selected classes and interfaces model accounts, levels, progress, rankings, frie
 
 ## AOP
 
-HTTP authentication, authorization and error translation are centralized in guards and filters. The generic game-use-case AOP implementation belongs to the mobile client; these HTTP mechanisms are not presented as custom use-case decorators.
+Cross-cutting concerns are separated without external AOP libraries using two complementary SOLID mechanisms:
+
+- **Use-case Decorator AOP ([`LoggingTimingUseCaseDecorator`](src/application/decorators/logging-timing-use-case.decorator.ts)):** implements the generic [`IUseCase<TInput, TOutput>`](src/application/use-case.ts) contract and wraps use cases (`RegisterUseCase`, `LoginUseCase`, `GetCurrentUserUseCase` in [`AuthModule`](src/infrastructure/auth/auth.module.ts)) to record execution duration via `IClock` and emit structured start/success/error logs via [`IUseCaseLogger`](src/application/ports/logger.ts) ([`StructuredUseCaseLogger`](src/adapters/system/structured-use-case-logger.ts)). Because every backend use case conforms to `IUseCase<TInput, TOutput>`, the decorator composes transparently around any use case at the infrastructure boundary.
+- **HTTP Guards & Exception Filters:** JWT authentication ([`JwtAuthGuard`](src/adapters/http/auth/jwt-auth.guard.ts) via `ITokenVerifier`), role authorization, and centralized HTTP error translation remain decoupled from domain and application logic.
 
 ## Getting started
 
@@ -84,6 +126,8 @@ Set `MONGODB_URI` to the intended development database and replace `JWT_SECRET` 
 npm run start:dev
 curl http://localhost:3000/health
 ```
+
+Interactive OpenAPI / Swagger documentation is served automatically at `http://localhost:3000/docs` (raw JSON schema at `http://localhost:3000/docs-json`, configured in [`configure-openapi.ts`](src/infrastructure/http/configure-openapi.ts)).
 
 Never commit `.env`, credentials or tokens. See the [API contract](docs/specs/api-contract.md) for available routes.
 

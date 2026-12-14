@@ -4,16 +4,18 @@ This record describes assistance used for the backend and the human decisions an
 
 ## Tools
 
-- Codex: assisted with specifications, design proposals, implementation, documentation and tests. Earlier entries explicitly identify Codex where recorded; no model is inferred for sessions without that information.
-- GPT-6.1 Sol: used through Codex for the independent Swagger probes recorded below and for the #57 mapping, test-design and verification handoffs.
-- Antigravity (Google / Gemini 4 Neon): assisted with backend–client integration alignment (configurable CORS, idempotent Hexa Sort level seed, and MongoDB index provisioning on `feat/cors-and-sort-levels-seed`).
-- Human review: Ivifer1 and Leonardo Ibarra approved the use cases, design decisions and changes described below. Automated checks and independent review do not replace that responsibility.
+| Tool | Model | Role in Team Workflow |
+| --- | --- | --- |
+| Codex (OpenAI) | Session model (not inferred where unrecorded) / GPT-6.1 Sol | Specifications, design proposals, domain/application/adapter implementation, business-rule test catalogue, independent Swagger/test verification, and documentation closeout |
+| Antigravity (Google) | Gemini 4 Neon | Backend–client integration (`feat/cors-and-sort-levels-seed`), live opponent board snapshots (`feat/online-sort-live-board`), AOP & DIP hardening (`refactor/backend-aop-dip`), polymorphic `IRankingScopePolicy` & Auth Testing API (`refactor/p1-p2-backend-ocp-tests`), and final README alignment |
+
+*Human review:* Ivifer1 and Leonardo Ibarra approved the use cases, design decisions and changes described below. Automated checks and independent review do not replace that responsibility.
 
 ## Task Log
 
 Requests below are English summaries of the authorized work, not a verbatim prompt transcript. Results and human evaluation are recorded separately; this table is not a live PR or deployment tracker.
 
-| Date | Task | Request summary | Assistance and result | Human decisions and verification |
+| Date | Task & Tool | Request summary | Assistance and result | Team modifications, verification & lessons learned |
 | --- | --- | --- | --- | --- |
 | 2026-10-31 | Backend project scaffold | Set up the backend: NestJS + TypeScript, four Clean Architecture layers, a lint rule that blocks inner layers from importing outer layers, and CI | NestJS 12 base project, `src/` layer folders with READMEs, oxlint `no-restricted-imports` overrides per layer, architecture test, `GET /health` endpoint with e2e test, GitHub Actions workflow | Pending team review in the PR. Test sample files use the imported binding because oxlint reports a re-exported import twice; `@nestjs/mau` deploy dependency removed |
 | 2026-11-10 | MongoDB connection and in-memory test database (#15) | Let's start with the MongoDB connection | Design proposal (change record), `readDatabaseUri` config function, `DatabaseModule` with `MongooseModule.forRootAsync`, `.env` loading in `main.ts`, Vitest global setup for `mongodb-memory-server`, unit and e2e tests | Proposal reviewed and approved by Ivifer1 before any code; team chose Mongoose in ADR-0001 |
@@ -43,15 +45,18 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 | 2026-12-05 | Progressive difficulty & carved board holes in Hexa Sort seeds (`feat/cors-and-sort-levels-seed`, Antigravity / Gemini 4 Neon) | Synchronize the 10 seeded Hexa Sort levels with the client's progressive difficulty (carved holes, stack goals, color count, and stack height bounds) and support replacing existing seeded documents | Updated `default-sort-levels.ts` so `sort-001`..`sort-010` carve progressive holes from the radius-2 hex grid (19 down to 14 cells) and match client goals/colors/heights; added opt-in `--replace` / `SEED_REPLACE=true` support in `seed-sort-levels.command.ts` and `seed-sort-levels.ts` while keeping default seeding idempotent; added regression tests in `seed-sort-levels.spec.ts` | Leonardo caught that client-side difficulty holes disappeared when connected to the deployed backend because backend seeds still served uncarved 19-cell boards, and requested updating the backend seeds to remain the single source of truth. Verified with Vitest (`seed-sort-levels.spec.ts`), `oxlint`, `typecheck`, and `nest build`. |
 | 2026-12-13 | Phase 1 Backend OCP: polymorphic `IRankingScopePolicy` & `gameId` immutability guard on level replace (`refactor/p1-p2-backend-ocp-tests`, Antigravity / Gemini 4 Neon) | Eliminate duplicated `if (kind === 'game')` ranking scope conditionals in `SubmitScoreUseCase` and `QueryLeaderboardUseCase` via polymorphic `IRankingScopePolicy` strategies, and prevent `MongoLevelRepository.replace()` from mutating `gameId` on `PUT` | Created `IRankingScopePolicy`, `GameWideRankingScopePolicy`, `PerLevelRankingScopePolicy`, and `RankingScopeViolationError` in `src/application/ranking/ranking-scope-policy.ts`; updated `GameCatalog`/`IGameRankingCatalog` (`rankingPolicyFor`) and wired policies in `ProgressModule`; refactored `SubmitScoreUseCase` and `QueryLeaderboardUseCase` to dispatch polymorphically without `if (kind === 'game')`; guarded `MongoLevelRepository.replace()` filter with `{ _id: document._id, gameId: document.gameId }`; added polymorphic unit test (`ranking-scope-policy.spec.ts`) and MongoDB integration test (`level-persistence.spec.ts`) | Verified `oxlint` (0 warnings, 0 errors), `tsc --noEmit` (0 errors), `test:architecture` (21/21), unit `npm test` (24/24 files), and `test:integration` (10/10 files, 43/43 tests). Initial integration test used a `HexaFitSection` under `hexa-sort`, caught by `LevelValidator` (`WRONG_LEVEL_SECTION`) before reaching Mongo; updated to a valid `HexaSortSection` level sharing the same ID so the repository guard itself is verified end-to-end. |
 | 2026-12-13 | Phase 2 Backend Testing AAA: Auth Testing API unit suite, `PersonalBestTestAPI`/`ScoreMother` cleanup & `Progress` technical separation (`refactor/p1-p2-backend-ocp-tests`, Antigravity / Gemini 4 Neon) | Clean up `PersonalBestTestAPI` (parameterless `whenScoreIsCreated`, remove dead methods and default `original` coupling), decouple `ScoreMother` from `SubmitScoreInput` DTO and remove mutation of `LevelMother.singleCellFit()`, move `Reflect.set` check out of `ProgressTestAPI` into `test/technical/domain-values/`, normalize 4 match test names with `_when_`, and add Clean Test + Testing API + Object Mother unit suite for `RegisterUseCase`, `LoginUseCase`, and `GetCurrentUserUseCase` | Refactored `PersonalBestTestAPI` (`givenCandidateScore(value).whenScoreIsCreated()`, removed dead methods and implicit `original` default); decoupled `ScoreMother` via structural `ScoreAttemptFixture` without mutating `LevelMother.singleCellFit()`; relocated `Reflect.set` immutability contract to `test/technical/domain-values/progress-immutability.spec.ts`; normalized 4 tests in `test/domain/matches/match.spec.ts`; created `AuthMother`, `AuthTestAPI` (pure In-Memory Fakes for `IUserRepository`, `IPasswordHasher`, `IClock`, `ITokenIssuer`), and 8 Clean Tests in `test/application/auth/auth.use-cases.spec.ts` covering UC-001..UC-003 (including constant-time dummy hash BR-002-2 and concurrent duplicate-save rejection) | Verified `oxlint --type-aware` (0 warnings, 0 errors on 258 files), `tsc --noEmit` (0 errors), `test:architecture` (21/21), `npm test` (26/26 files, 229/229 tests), and `test:integration` (10/10 files, 43/43 tests). |
+| 2026-12-13 | Final README, `EXTENSIBILITY.md` & `AI_USAGE.md` alignment (`docs/final-readme-and-ai-usage` → `main`, Antigravity / Gemini 4 Neon) | Synchronize root `README.md`, `docs/EXTENSIBILITY.md`, and `AI_USAGE.md` with merged PRs #132 and #133 without altering diagram files | Updated `README.md` and `docs/EXTENSIBILITY.md` to document `LoggingTimingUseCaseDecorator`, `IUseCaseLogger`, `StructuredUseCaseLogger`, `ITokenVerifier`, polymorphic `IRankingScopePolicy` (`GameWideRankingScopePolicy` / `PerLevelRankingScopePolicy`), representative GoF snippets, and local Swagger/OpenAPI URLs (`/docs`, `/docs-json`); restructured `AI_USAGE.md` into the 3 required `##` sections with updated English Critical Evaluation | Human review guided the Critical Evaluation wording (100% AI-assisted coding with collaborative design proposals reviewed/approved by the team) and reserved diagram updates for teammates to push to the same PR. Verified 0 broken local links, `oxlint` (0 warnings/errors), `tsc --noEmit`, `test:architecture` (21/21), and `npm test` (27/27 files, 231/231 tests). |
 
-## Testing harness policy update (2026-11-28)
+### Detailed Session Logs
+
+#### Testing harness policy update (2026-11-28)
 
 - Request: align both team harnesses with the classroom four pillars and three-layer test architecture, without duplicating existing rules.
 - Assistance: revised testing policy and agent references; added Testing API/Builder, Object Mothers, Given/When/Then and unit I/O boundaries.
 - Scope: instruction files only; existing tests, production, runner configuration and dependencies are unchanged.
 - Validation: structural readback and template/copy consistency checks; human review and publication remain pending.
 
-## Fit seed safety follow-up
+#### Fit seed safety follow-up
 
 - Human request: apply the same confirmed seed-safety protections used for Sort,
   without merging, deploying or loading shared data.
@@ -65,7 +70,7 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - Observed RED before the production fix: 12 failed and 8 passed targeted assertions.
   Verification outcomes are reported separately, not inferred from test presence.
 
-## Sort seed safety follow-up
+#### Sort seed safety follow-up
 
 - Human request: apply the confirmed PR #92 review corrections without publishing or merging.
 - Changes: remove implicit index administration; require the existing level-order index;
@@ -77,7 +82,7 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - The original PR's index provisioning is historical behaviour; this follow-up deliberately
   removes it from the content seed and requires separately reviewed index preparation.
 
-## Hexa Fit levels seed (2026-12-08)
+#### Hexa Fit levels seed (2026-12-08)
 
 - **Branch:** `feat/hexa-fit-levels-seed` (change record: `docs/ai/change-records/feat__hexa-fit-levels-seed.md`).
 - **Tool & model:** Antigravity (Gemini 4 Neon).
@@ -85,7 +90,7 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - **What AI produced:** `default-fit-levels.ts`, `seed-fit-levels.command.ts`, `seed-fit-levels.ts`, `npm run seed:fit` script, and isolated unit tests in `test/infrastructure/seed-fit-levels.spec.ts`.
 - **Validation:** `npm run typecheck` (0 errors), `npm run lint` (0 errors), and `npm test` (24/24 files, 266/266 tests passing, including `HexaFitSectionValidator` verification of all 15 levels and `layer-boundaries.spec.ts`). No live database was modified.
 
-## Audit remediation: uniform `IUseCase`, oxlint warnings & test hygiene (2026-12-08)
+#### Audit remediation: uniform `IUseCase`, oxlint warnings & test hygiene (2026-12-08)
 
 - **Branch:** `feat/hexa-fit-levels-seed`.
 - **Tool & model:** Antigravity (Gemini 4 Neon).
@@ -94,63 +99,63 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 186 files), and `npm test` (`24/24` files, `266/266` tests passing, including `layer-boundaries.spec.ts`).
 
 
-## Friends Invitations & Generic Friends Leaderboard (2026-12-10)
+#### Friends Invitations & Generic Friends Leaderboard (2026-12-10)
 
 - **Branch:** `feat/friends-leaderboard` (change record: `docs/ai/change-records/feat__friends-leaderboard.md`).
 - **Tool & model:** Antigravity (Gemini 4 Neon).
 - **Request & human approval / scope:** Implement friend invitations and a generic friends leaderboard across all registered game variants (easy to extend via `GameCatalog` and `LeaderboardAudienceRegistry`), plus CORS support for localhost web testing. Spec and design proposal (`Status: PROPOSED`) were reviewed and approved by the human before editing `src/`.
 - **What AI produced:** `Friendship` aggregate (`src/domain/friendship/`), `IFriendshipRepository` port, four friendship use cases (`SendFriendInvitationUseCase`, `RespondFriendInvitationUseCase`, `ListFriendsUseCase`, `RemoveFriendUseCase`), Open/Closed `ILeaderboardAudiencePolicy` strategy + `LeaderboardAudienceRegistry` (`GlobalAudiencePolicy`, `FriendsAudiencePolicy`), `FriendsController` & `MongoFriendshipRepository`, `audience=friends|global` support on `LeaderboardController` & `MongoLeaderboardQuery`, `hexa-relic` registration in `GameCatalog`, configurable CORS in `configure-app.ts`, specs (`UC-012`, `UC-013`), and AAA unit + E2E tests (`test/application/friends*.spec.ts`, `test/friends.e2e-spec.ts`).
 - **Validation:** `npm run typecheck` (0 errors), `npm run lint` (`0 warnings and 0 errors` on 204 files), `npm test` (`26/26` files, `280/280` tests passing including `layer-boundaries.spec.ts`), and `npm run test:e2e` (`test/leaderboard.e2e-spec.ts` `23/23` + `test/friends.e2e-spec.ts` `2/2` passing against `mongodb-memory-server`).
-## Mongoose security patch (2026-12-09)
+#### Mongoose security patch (2026-12-09)
 
 - Request: scoped Mongoose update, then explicitly authorized publication and merge after green CI.
 - Tool: Codex. Changed only the Mongoose manifest lower bound and locked package to 9.12.2.
 - Rationale and verification: [change record](docs/ai/change-records/fix__mongoose-security-patch.md).
 
 
-## Authentication concurrency protection (2026-12-09)
+#### Authentication concurrency protection (2026-12-09)
 
 - Explicit maintainer request: choose and implement suitable authentication limits, then publish safely.
 - Codex assisted with the HTTP admission wrapper and its regression; no new dependency.
 - Design and verification: [change record](docs/ai/change-records/fix__auth-concurrency-limit.md).
 
 
-## Global authentication window (2026-12-09)
+#### Global authentication window (2026-12-09)
 
 - Authorized follow-up: 30 admitted operations per rolling minute, shared by login and registration.
 - Codex assisted with the bounded adapter window and HTTP regressions; no new dependency.
 - Design and verification: [change record](docs/ai/change-records/fix__auth-global-window.md).
 
 
-## Username authentication windows (2026-12-09)
+#### Username authentication windows (2026-12-09)
 
 - Authorized final admission unit: five attempts per validated username and route per rolling minute.
 - Codex assisted with bounded buckets and HTTP regressions, preserving earlier caps and main tests.
 - Design and verification: [change record](docs/ai/change-records/fix__auth-user-window.md).
 
 
-## Backend closeout documentation (2026-12-09)
+#### Backend closeout documentation (2026-12-09)
 
 - Request: complete documentation using existing agreed decisions, without merging test-only work.
 - Codex reconciled hosted API, existing branch settings and the authenticated leaderboard table.
 - Evidence and checks: [change record](docs/ai/change-records/docs__backend-closeout.md).
 
-## Nest CLI development maintenance (2026-12-09)
+#### Nest CLI development maintenance (2026-12-09)
 
 - Request: split the approved development dependency update into two PRs; preserve production, tests, CI and the diagram.
 - Scope and actual checks: [change record](docs/ai/change-records/fix__dev-cli-security.md).
 
-## MongoMemoryServer development maintenance (2026-12-09)
+#### MongoMemoryServer development maintenance (2026-12-09)
 
 - Request: split the approved development dependency update into two PRs; preserve production, tests, CI and the diagram.
 - Scope and actual checks: [change record](docs/ai/change-records/fix__test-mongodb-security.md).
 
-## Concise backend README (2026-12-10)
+#### Concise backend README (2026-12-10)
 
 - Request: shorten the README for academic evaluation, keep required examples and diagram placeholders.
 - Scope and checks: [change record](docs/ai/change-records/docs__concise-backend-readme.md).
 
-## Test organization (2026-12-10)
+#### Test organization (2026-12-10)
 
 - Group application stories by subject and separate technical contracts/value checks from business suites.
 - Normalize Mother/API filenames and relocate the shared level fixture without changing test bodies.
@@ -158,73 +163,73 @@ Requests below are English summaries of the authorized work, not a verbatim prom
 - No production, dependencies, CI workflow or database changes. Test-discovery configuration is the only operational edit.
 - Verification: preserve baseline case identities and outcomes; run default tests, types, lint and dedicated runners.
 
-## Classroom test slice 02-fit (2026-12-10)
+#### Classroom test slice 02-fit (2026-12-10)
 
 - Express fit rules as business scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Classroom test slice 03-sort (2026-12-10)
+#### Classroom test slice 03-sort (2026-12-10)
 
 - Express sort setup as business scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Classroom test slice 04-domain-progress (2026-12-10)
+#### Classroom test slice 04-domain-progress (2026-12-10)
 
 - Express merge rules as business scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Classroom test slice 05-personal-best (2026-12-10)
+#### Classroom test slice 05-personal-best (2026-12-10)
 
 - Express personal best rules as business scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Classroom test slice 06-level-operations (2026-12-10)
+#### Classroom test slice 06-level-operations (2026-12-10)
 
 - Clarify level operation outcomes.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Classroom test slice 07-ranking-scope (2026-12-10)
+#### Classroom test slice 07-ranking-scope (2026-12-10)
 
 - Clarify ranking scope scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Classroom test slice 08-ranking-positions (2026-12-10)
+#### Classroom test slice 08-ranking-positions (2026-12-10)
 
 - Clarify ranking position scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Classroom test slice 09-application-progress (2026-12-10)
+#### Classroom test slice 09-application-progress (2026-12-10)
 
 - Clarify progress application scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Classroom test slice 10-submit-score (2026-12-10)
+#### Classroom test slice 10-submit-score (2026-12-10)
 
 - Clarify score submission scenarios.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Classroom test slice 11-case-catalogue (2026-12-10)
+#### Classroom test slice 11-case-catalogue (2026-12-10)
 
 - Document reviewed given when then cases.
 - Preserve reviewed scenarios and retained technical coverage; production and dependencies are unchanged.
 - Verification: default tests, typecheck and lint for this intermediate slice; documentation links checked separately.
 
-## Test catalogue navigation (2026-12-10)
+#### Test catalogue navigation (2026-12-10)
 
 - Link the main README test section to the case catalogue and support guide.
 - Distinguish default domain/application/technical checks from separate architecture, integration and seed commands.
 - Documentation-only change; verify local links, existing script names and unchanged content outside the test section.
 
-## Timed matches between friends (2026-12-11)
+#### Timed matches between friends (2026-12-11)
 
 - Request: add a three-minute online Hexa Sort competition with independent boards,
   identical starting conditions, retained terminal scores, ties and abandonment.
@@ -234,7 +239,7 @@ Requests below are English summaries of the authorized work, not a verbatim prom
   records nor the friends leaderboard store these results.
 - Scope and checks: [change record](docs/ai/change-records/feat__sort-online-match.md).
 
-## Immediate loss in online matches (2026-12-12)
+#### Immediate loss in online matches (2026-12-12)
 
 - The user clarified that running out of moves immediately ends the match in
   the opponent's favor, even if the losing player has more points.
@@ -242,7 +247,7 @@ Requests below are English summaries of the authorized work, not a verbatim prom
   tests, including simultaneous reports against a disposable local database.
   See the [verification record](docs/ai/change-records/feat__sort-online-match.md).
 
-## Online match delivery slices (2026-12-12)
+#### Online match delivery slices (2026-12-12)
 
 The approved implementation is delivered in two PRs. This first slice contains
 domain and application behavior with its unit tests. HTTP, MongoDB and their
@@ -252,7 +257,7 @@ The second slice completes HTTP and MongoDB adapters, module registration,
 OpenAPI and disposable-database integration scenarios. The original feature
 branch and its worktree remain unchanged.
 
-## Backend AOP & DIP Hardening (2026-12-13)
+#### Backend AOP & DIP Hardening (2026-12-13)
 
 - **Branch:** `refactor/backend-aop-dip` (change record: [refactor__backend-aop-dip.md](docs/ai/change-records/refactor__backend-aop-dip.md)).
 - **Tool & model:** Antigravity (Gemini 4 Neon).
@@ -260,7 +265,7 @@ branch and its worktree remain unchanged.
 - **What AI produced:** Added `IUseCaseLogger` (`src/application/ports/logger.ts`), `LoggingTimingUseCaseDecorator` (`src/application/decorators/logging-timing-use-case.decorator.ts`), `StructuredUseCaseLogger` (`src/adapters/system/structured-use-case-logger.ts`), `ITokenVerifier` + `TOKEN_VERIFIER` (`token-issuer.ts`, `auth.tokens.ts`, `jwt-token-issuer.ts`, `jwt-auth.guard.ts`, `auth.module.ts`), `OnModuleInit` in `ProgressModule`, OpenAPI `@ApiBody`/response schemas in `FriendsController`, and unit tests in `test/application/logging-timing-use-case.decorator.spec.ts`.
 - **Verification:** `npm run typecheck` (0 errors), `npm run lint` (0 warnings, 0 errors on 250 files), `npm test` (18/18 files, 193/193 tests), `npm run test:architecture`, and `npm run build` all green.
 
-## Live opponent board snapshots in online matches (2026-12-12)
+#### Live opponent board snapshots in online matches (2026-12-12)
 
 - **Branch:** `feat/online-sort-live-board` (change record: [feat__online-sort-live-board.md](docs/ai/change-records/feat__online-sort-live-board.md)).
 - **Tool & model:** Antigravity (Gemini 4 Neon).
@@ -268,7 +273,7 @@ branch and its worktree remain unchanged.
 - **What AI produced:** Added generic, bounded, immutable `BoardSnapshot` value object in `src/domain/matches/match-values.ts`; integrated `Optional<BoardSnapshot>` into `ScoreReport`, `MatchPlayer`, and idempotent retry checks in `src/domain/matches/match.ts`; updated HTTP request/response mappers, OpenAPI schemas, and Mongoose schema/mapper; added 4 domain tests in `test/domain/matches/match.spec.ts`.
 - **Verification:** `npm run typecheck` (0 errors), `npm run lint` (0 warnings, 0 errors), `npm test` (195/195), `npm run test:architecture` (21/21), and `test/integration/matches/matches.spec.ts` (14/14).
 
-## Backend documentation closeout (2026-12-12)
+#### Backend documentation closeout (2026-12-12)
 
 - **Tools:** Codex for documentation editing and repository checks; GPT-6.1 Sol for read-only documentation audits. No model is inferred for the primary Codex session.
 - **Human direction and review:** Ivifer1 reviewed the README presentation, prioritized detailed business unit cases over concise technical indexes, requested descriptive friendship-guide names and documentation matching actual behavior, approved the backend-only editable diagram copy and its size exception, and explicitly authorized publication and merge.
@@ -282,9 +287,9 @@ branch and its worktree remain unchanged.
 
 ### Declared percentages
 
-- **Backend code and tests written by AI: 100%.**
-- **Tests reviewed as a team: nearly 100%.**
-- These percentages describe different activities and are **not added together**. The review figure is a declared estimate, not an automated measurement.
+- **Backend code and tests written with AI assistance: 100%.**
+- **Solution direction, critical review, and final approval: team-owned (nearly 100% of tests and every PR reviewed by the team; collaborative design with AI proposals).**
+- These percentages describe different activities and are **not added together**. Saying 100% does not mean the code was accepted unreviewed: the hands-on technical coding was performed by AI tools, and AI frequently proposed architectural designs and implementation options, while the human team critically evaluated, refined, and approved those proposals—retaining ownership of Clean Architecture boundaries, use-case contracts, review standards, and integration checks.
 
 ### Errors and suboptimal outputs caught and corrected
 
@@ -297,14 +302,13 @@ Concrete issues caught during human review, live phone integration and automated
   - Duplicated `if (kind === 'game')` ranking scope branching across `SubmitScoreUseCase` and `QueryLeaderboardUseCase` and unguarded `gameId` mutation on `MongoLevelRepository.replace()` (refactored via polymorphic `IRankingScopePolicy` strategies and atomic `{ _id, gameId }` replace filter; initial integration test fixture used `HexaFitSection` under `hexa-sort` and was caught by `LevelValidator` before reaching Mongo, then fixed to a valid `HexaSortSection` fixture).
   - Independent runtime setup was unavailable for the #56 HTTP verifier; local project checks passed and native review was approved. Remaining documented coverage limits include unhinted leaderboard query-plan selection and a mixed valid/invalid HTTP failure fixture.
 
-### Team experience with AI
+### Team Reflection on Productivity and Code Quality
 
-During backend development, we used AI tools to write 100% of the code, including the tests. Our role as a team was not to write that code manually, but to guide the work, provide requirements and constraints, review proposals and results, and request corrections when the generated output did not match what was expected. We understood that generating code and accepting it are different activities: generation was automated, but its results required review.
+Using AI tools had a clear, direct impact on our productivity. It allowed a small team to design and deliver a full Clean Architecture backend with JWT authentication, MongoDB/Mongoose persistence, generic level validation, progress sync, personal bests, global and friends leaderboards, live online Hexa Sort matches, Swagger/OpenAPI documentation, and a comprehensive automated test suite (business unit, architecture, seed, and integration tests) within the semester deadline. AI was especially helpful for accelerating boilerplate, repository/HTTP adapters, test scaffolding, and refactoring alternatives.
 
-We used AI assistance from the earliest stages: the project structure, the separation of the four layers, ports and adapters, the MongoDB connection, and registration, login and authentication. We later used it to develop level validation, player progress, personal bests, leaderboards and online features. It also helped us prepare documentation, explain decisions and organize changes into commits and pull requests. Its main contribution was to speed up the preparation of proposals and code and make it easier to compare alternatives through concrete examples.
+However, in terms of code quality, the experience taught us a fundamental lesson: **AI accelerates implementation, but it does not guarantee good design on its own.** On several occasions it introduced subtle flaws or shortcuts that only surfaced under critical review and live integration—such as incomplete coordinate and numeric-precision validation, missing MongoDB indexes on fresh databases, duplicated CORS configuration, or repeated ranking-scope conditionals that we refactored into polymorphic `IRankingScopePolicy` strategies.
 
-However, we encountered limitations that made review necessary. We had to correct coordinate and numeric validation, investigate issues involving MongoDB collections and indexes, and update documentation that no longer represented the code. These situations showed us that an implementation can appear correct and still fail under particular conditions. We also learned that a passing test does not, by itself, demonstrate that a feature has been fully verified: we need to understand what it checks and what remains outside its scope.
+What truly sustained code quality was establishing strict rules from the start: Clean Architecture enforced by `oxlint` and automated boundary tests, explicit use-case specs, Given/When/Then business tests backed by Object Mothers and Testing APIs, manual PR reviews, and real client-backend integration testing. When AI operates inside a well-defined architecture under critical team oversight, it significantly raises both speed and consistency. Without that human judgment, AI can generate impressive code rapidly—but without accounting for the long-term scalability and maintainability of the system.
 
-As a team, we reviewed nearly all the tests and progressively defined and corrected the instructions the AI should follow when writing them. We established criteria for expressing understandable business rules, preparing data through Object Mothers, separating the Testing API from the clean test, and organizing stories with Given/When/Then. We insisted that names and expected results explain behavior and that technical checks be distinguished from business unit tests. The AI wrote the tests, but their final organization and wording resulted from our successive instructions, observations and reviews.
+Today, not using AI means falling behind. It is humanly impossible to match the raw development pace of a machine that processes and writes code far faster than we can; and even if we could, AI often reaches stronger technical solutions by systematically considering edge cases, knowing language idioms deeply, and tackling complex bugs that might take a human weeks or even months to debug. That said, **AI is only as smart as the person directing it.** Providing clear instructions, architectural boundaries, and verification tools is essential to avoid producing fragile, "vibecoded," disposable software.
 
-This experience helped us recognize that using AI does not remove the need to understand the system. To review a test, we need to understand the rule it represents; to accept a proposal, we need to recognize its consequences. AI was useful as a generation and explanation tool, but it needed context, limits and corrections. Our main lesson was to move from asking for something to be implemented to requiring that it could be explained, checked and defended.
