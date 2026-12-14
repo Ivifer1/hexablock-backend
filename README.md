@@ -23,7 +23,7 @@ For example, online-match application logic depends on `IMatchRepository`, while
 
 ![Backend Clean Architecture overview](docs/diagrams/backend-clean-architecture.png)
 
-[Open the detailed backend architecture diagram in diagrams.net](https://app.diagrams.net/#G17rOrqKWOJ-b48e29VrnZKQjL8Ems_jBf#%7B%22pageId%22%3A%22tg3XViys7dLc70BvLtuJ%22%7D)
+[Open the detailed backend Clean Architecture diagram (`clean Back det`) in diagrams.net](https://app.diagrams.net/#G1V1a9cmB5pPrEBrly6IPI1ek3htsnd_kp#%7B%22pageId%22%3A%22Q1XLDrY5sX-16UKSSS2u%22%7D) · [Open all HexaBlock diagrams in diagrams.net](https://app.diagrams.net/#G1V1a9cmB5pPrEBrly6IPI1ek3htsnd_kp) · [View `.drawio` file on Google Drive](https://drive.google.com/file/d/1V1a9cmB5pPrEBrly6IPI1ek3htsnd_kp/view)
 
 The four layers separate business rules, use-case orchestration, external adapters and runtime configuration. Dependencies point inward; arrows do not represent HTTP request order. The image is a simplified overview, while the link opens the detailed view.
 
@@ -100,7 +100,7 @@ Repository and Registry describe architectural roles, not additional GoF pattern
 
 ![Backend class diagram](docs/diagrams/backend-class-diagram.png)
 
-[Open the backend class diagram in diagrams.net](https://app.diagrams.net/#G17rOrqKWOJ-b48e29VrnZKQjL8Ems_jBf#%7B%22pageId%22%3A%22bA3dI0S3Rlv8KZvRCTP8%22%7D)
+[Open the backend class diagram in diagrams.net](https://app.diagrams.net/#G1V1a9cmB5pPrEBrly6IPI1ek3htsnd_kp#%7B%22pageId%22%3A%22ohtHQnBJqhIM9AYlLj_3%22%7D)
 
 Selected classes and interfaces model accounts, levels, progress, rankings, friendships and online matches. Their relationships highlight interchangeable strategies and the contracts connecting use cases to external adapters.
 
